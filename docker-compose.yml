@@ -1,0 +1,19 @@
+services:
+  assemblee-watch:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ADDR: ":3498"
+      DB_PATH: /data/assemblee.db
+      DATA_DIR: /data/opendata
+      TZ: Europe/Paris
+    ports:
+      - "3498:3498"
+    volumes:
+      - assemblee-data:/data
+    stop_grace_period: 20s
+
+volumes:
+  assemblee-data:
