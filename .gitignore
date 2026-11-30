@@ -1,0 +1,14 @@
+# Build output
+/assemblee-watch
+*.exe
+
+# Local data (SQLite + WAL files)
+*.db
+*.db-wal
+*.db-shm
+
+.DS_Store
+.pi/
+
+# Open data archives cache
+/data/

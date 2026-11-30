@@ -1,0 +1,1978 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssembléeWatch · 17e</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="/static/charts.js"></script>
+<script src="/static/legis.js"></script>
+<script src="/static/follows.js"></script>
+<script src="/static/lecture.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+<style>
+[x-cloak]{display:none !important}
+:root{
+  --bg:#fafafa; --surface:#ffffff; --surface-2:#f4f4f5; --border:#e4e4e7;
+  --text:#09090b; --muted:#52525b; --accent:#059669; --accent-ink:#ffffff;
+  --warn:#b45309; --danger:#dc2626; --info:#2563eb;
+  --del-bg:rgba(220,38,38,.12); --del-strong:rgba(220,38,38,.28);
+  --add-bg:rgba(5,150,105,.10); --add-strong:rgba(5,150,105,.28);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#09090b; --surface:#111114; --surface-2:#18181c; --border:#27272a;
+    --text:#fafafa; --muted:#a1a1aa; --accent:#10b981; --accent-ink:#04120b;
+    --warn:#f59e0b; --danger:#ef4444; --info:#60a5fa;
+    --del-bg:rgba(239,68,68,.12); --del-strong:rgba(239,68,68,.35);
+    --add-bg:rgba(16,185,129,.10); --add-strong:rgba(16,185,129,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#09090b; --surface:#111114; --surface-2:#18181c; --border:#27272a;
+  --text:#fafafa; --muted:#a1a1aa; --accent:#10b981; --accent-ink:#04120b;
+  --warn:#f59e0b; --danger:#ef4444; --info:#60a5fa;
+  --del-bg:rgba(239,68,68,.12); --del-strong:rgba(239,68,68,.35);
+  --add-bg:rgba(16,185,129,.10); --add-strong:rgba(16,185,129,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:100vh;font-size:14px}
+a{color:var(--info);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.muted{color:var(--muted)}
+
+/* Top bar */
+.topbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.02em;white-space:nowrap}
+.brand span{color:var(--accent)}
+.sync-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;font-size:11px;font-weight:600;color:var(--muted);background:var(--surface);white-space:nowrap}
+.sync-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.sync-badge.live .dot{animation:pulse 2s infinite}
+.sync-badge.cached .dot{background:var(--warn)}
+.sync-badge.offline .dot{background:var(--danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+.search{flex:1;min-width:180px;position:relative}
+.search input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 30px 7px 10px;font-size:13px;font-family:inherit}
+.search kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+.btn{background:var(--surface);border:1px solid var(--border);padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;transition:border-color .15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tabs{max-width:1280px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:9px 12px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.tab .count{font-family:'JetBrains Mono',monospace;font-size:11px;margin-left:4px;color:var(--muted)}
+
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 48px}
+.banner{border:1px solid var(--warn);color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:10px;padding:10px 14px;font-size:12px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.card h2 a,.card h2 button{font-size:11px;text-transform:none;letter-spacing:0;background:none;border:none;color:var(--info);font-weight:600}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+.kpi .label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.kpi .value{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;margin-top:6px}
+.kpi .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.kpi .value.green{color:var(--accent)} .kpi .value.amber{color:var(--warn)} .kpi .value.red{color:var(--danger)}
+.grid-2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2{grid-template-columns:1fr}}
+
+/* Stage distribution */
+.stage-dist{display:flex;flex-direction:column;gap:8px}
+.stage-row{display:grid;grid-template-columns:120px 1fr 32px;gap:10px;align-items:center;font-size:12px;background:none;border:none;text-align:left;padding:2px 0}
+.stage-row:hover .bar-fill{filter:brightness(1.15)}
+.bar{display:block;height:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);transition:width .4s}
+.amend-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;border:1px solid var(--border);margin-top:4px;background:var(--surface-2)}
+.amend-bar div{height:100%;transition:width .4s}
+.legend{display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.legend b{font-family:'JetBrains Mono',monospace;color:var(--text)}
+.legend-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+/* Séance spotlight */
+.seance-list{display:flex;flex-direction:column;gap:10px}
+.seance-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.seance-item .t{font-weight:700;font-size:14px;line-height:1.35}
+
+/* Filters */
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chip{font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-weight:600}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.sm{font-size:11px;padding:3px 10px}
+.chip .n{font-family:'JetBrains Mono',monospace;margin-left:4px;opacity:.8}
+.sel{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 10px;font-size:12px;font-family:inherit}
+.push{margin-left:auto}
+.result-count{font-size:12px;color:var(--muted);margin-bottom:10px}
+
+/* Dossier */
+.dossier{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.dossier.flash{animation:flash 1.2s}
+@keyframes flash{0%{border-color:var(--accent)}100%{border-color:var(--border)}}
+.dossier-top{display:flex;gap:12px;align-items:flex-start}
+.rank{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:5px 7px;min-width:36px;text-align:center;flex-shrink:0}
+.dossier-title{font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}
+.dossier-sub{font-size:11px;color:var(--muted);margin-top:4px;font-family:'JetBrains Mono',monospace;overflow-wrap:anywhere}
+.score{margin-left:auto;text-align:right;flex-shrink:0}
+.score .pct{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--accent)}
+.score .lbl{font-size:10px;color:var(--muted);margin-top:2px}
+.mini-track{display:flex;gap:3px;margin-top:10px;max-width:420px}
+.mini-track span{flex:1;height:5px;border-radius:3px;background:var(--surface-2);border:1px solid var(--border)}
+.mini-track span.done{background:var(--accent);border-color:var(--accent)}
+.mini-track span.cur{background:var(--warn);border-color:var(--warn)}
+.tags{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.tag{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;border:1px solid var(--border);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tag.live{color:var(--accent);border-color:var(--accent)}
+.tag.block{color:var(--warn);border-color:var(--warn)}
+.status-line{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+.row-actions{display:flex;gap:14px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.link-btn{background:none;border:none;color:var(--info);font-size:12px;font-weight:600;padding:0}
+.drawer{margin-top:12px;border-top:1px solid var(--border);padding-top:12px}
+.drawer-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.drawer-cols h3,.amend-head h3{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.drawer-cols ul{list-style:none}
+.drawer-cols li{font-size:12px;padding:3px 0}
+.drawer-cols li::before{content:"▸ ";color:var(--accent)}
+.drawer-cols .block li::before{color:var(--warn)}
+.drawer-foot{margin-top:10px;font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+@media(max-width:720px){.drawer-cols{grid-template-columns:1fr}.score .pct{font-size:16px}}
+
+/* Amendments */
+.amend-viewer{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.amend-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.amend-controls input{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:5px 10px;font-size:12px;font-family:inherit;min-width:160px;flex:1}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{font-size:11px;padding:5px 10px;background:var(--surface-2);color:var(--muted);border:none}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.amend-card{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.amend-title{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 12px;background:var(--surface-2);border-bottom:1px solid var(--border)}
+.amend-num{font-weight:700;font-size:13px}
+.amend-article{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--info)}
+.amend-author{font-size:11px;color:var(--muted);margin-left:auto}
+.status-pill{font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--border)}
+.status-pill.adopted{color:var(--accent);border-color:var(--accent)}
+.status-pill.rejected{color:var(--danger);border-color:var(--danger)}
+.status-pill.discussing{color:var(--warn);border-color:var(--warn)}
+.status-pill.remaining{color:var(--muted)}
+.amend-summary{padding:8px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)}
+.diff{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.diff del{background:var(--del-strong);text-decoration:line-through;text-decoration-thickness:1px;border-radius:2px;color:inherit}
+.diff ins{background:var(--add-strong);text-decoration:none;border-radius:2px;color:inherit}
+.diff-split{display:grid;grid-template-columns:1fr 1fr}
+.diff-split > div + div{border-left:1px solid var(--border)}
+.diff-col-head{padding:5px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--surface-2);border-bottom:1px solid var(--border)}
+.diff.before{background:var(--del-bg)} .diff.after{background:var(--add-bg)}
+.diff-stats{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);padding:0 12px 8px}
+.diff-stats .p{color:var(--accent)} .diff-stats .m{color:var(--danger)}
+@media(max-width:720px){.diff-split{grid-template-columns:1fr}.diff-split > div + div{border-left:none;border-top:1px solid var(--border)}}
+mark{background:color-mix(in srgb,var(--warn) 35%,transparent);color:inherit;border-radius:2px}
+
+/* Feed */
+.feed-day{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;padding:12px 4px 4px}
+.feed-item{display:flex;gap:12px;padding:9px 4px;border-bottom:1px solid var(--border);font-size:12px;align-items:flex-start}
+.feed-item:last-child{border-bottom:none}
+.feed-time{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:11px;min-width:44px}
+.feed-kind{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:5px;white-space:nowrap;border:1px solid var(--border);color:var(--muted)}
+.feed-kind.adopted{color:var(--accent);border-color:var(--accent)}
+.feed-kind.rejected{color:var(--danger);border-color:var(--danger)}
+.feed-kind.blocked{color:var(--warn);border-color:var(--warn)}
+.feed-kind.seance{color:var(--info);border-color:var(--info)}
+.feed-body{min-width:0}
+.feed-title{color:var(--muted);font-size:11px;margin-top:2px;background:none;border:none;text-align:left;padding:0;overflow-wrap:anywhere}
+.feed-title:hover{color:var(--info)}
+.empty{color:var(--muted);font-size:13px;padding:20px;text-align:center}
+.skeleton{height:72px;border-radius:12px;background:var(--surface-2);margin-bottom:10px;animation:pulse 1.5s infinite}
+/* ---------- Suivis ---------- */
+.follow-btn{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap}
+.follow-btn svg,.bell svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.follow-btn:hover{border-color:var(--accent)}
+.follow-btn.on{border-color:var(--accent);color:var(--accent)}
+.follow-btn.on svg{fill:currentColor}
+.follow-btn.sm{padding:3px 8px;font-size:11px}
+.follow-btn:focus-visible,.bell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.detail-actions{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.follow-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.gstar{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.gchip.on .gstar{fill:currentColor}
+.bell{display:inline-flex;align-items:center;gap:6px;position:relative}
+.bell.on{border-color:var(--accent)}
+.bell-count{display:inline-block;min-width:18px;padding:1px 6px;border-radius:999px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;text-align:center;line-height:16px}
+.panel-backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.25)}
+.follow-panel{position:fixed;top:0;right:0;bottom:0;z-index:61;width:min(440px,100vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:-12px 0 32px rgba(0,0,0,.18);display:flex;flex-direction:column;outline:none}
+.fp-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)}
+.fp-head h2{font-size:16px}
+.fp-tabs{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.fp-tabs .count{margin-left:6px;font-size:10px;opacity:.8}
+.fp-body{flex:1;overflow-y:auto;padding:8px 16px 16px}
+.fp-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 0 8px}
+.fp-empty{font-size:13px;color:var(--muted);padding:16px 0;line-height:1.5}
+.fp-foot{padding:10px 16px;border-top:1px solid var(--border);line-height:1.4}
+.notif,.fitem{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
+.notif.unread{border-left:3px solid var(--accent);background:var(--surface-2)}
+.notif-main{display:block;width:100%;text-align:left;background:none;border:none;padding:0;color:var(--text)}
+.notif-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.notif-top .push{margin-left:auto}
+.kind{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.notif-title{display:block;font-size:13px;font-weight:600;line-height:1.35}
+.link-like{background:none;border:none;padding:0;text-align:left;color:var(--text)}
+.link-like:hover,.notif-main:hover .notif-title{text-decoration:underline}
+.changes{list-style:none;margin-top:6px;font-size:12px}
+.changes li{padding:2px 0;font-variant-numeric:tabular-nums}
+.ffields{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:8px 0;font-size:12px}
+.ffields dt{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.ffields dd{font-variant-numeric:tabular-nums}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 32px))}
+.toast{display:flex;gap:8px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.toast.error{border-left-color:var(--danger)}
+.toast-body{flex:1;display:flex;flex-direction:column;gap:3px;font-size:13px;cursor:pointer;min-width:0}
+.toast-body strong{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.toast-x{background:none;border:none;font-size:18px;line-height:1;color:var(--muted);padding:0 2px}
+@media(max-width:720px){.bell span:not(.bell-count){display:none}.ffields{grid-template-columns:1fr}}
+
+/* ---------- Indice de valeur parlementaire ---------- */
+.ivp-score{text-align:right}
+.ivp-score .tv{display:block;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.ivp-score .ts{font-size:11px;color:var(--muted)}
+.ivp-bars{display:grid;gap:8px;margin:8px 0 12px}
+.ivp-bar{display:grid;grid-template-columns:minmax(180px,1.1fr) 2fr 44px;gap:10px;align-items:center;font-size:12px}
+.ivp-track{display:block;height:12px;background:var(--viz-empty);border-radius:4px;overflow:hidden}
+.ivp-fill{display:block;height:100%;background:var(--series-1);border-radius:0 4px 4px 0}
+.ivp-v{text-align:right;font-weight:600}
+.ivp-facts{color:var(--muted);line-height:1.5}
+.ivp-method{margin-top:10px;font-size:12px}
+.ivp-method summary{cursor:pointer;font-weight:600;color:var(--info)}
+.ivp-method ul{margin:8px 0 8px 18px;display:grid;gap:6px;line-height:1.5}
+@media(max-width:720px){.ivp-bar{grid-template-columns:1fr 1fr 36px}}
+</style>
+<style>
+/* ---------- Data-viz tokens (validated palette, light + dark selected separately) ---------- */
+:root{
+  --series-1:#2a78d6; --series-2:#eb6834; --series-3:#1baf7a; --series-4:#eda100; --series-5:#e87ba4; --series-6:#008300;
+  --seq-100:#cde2fb; --seq-250:#86b6ef; --seq-400:#3987e5; --seq-550:#1c5cab; --seq-700:#0d366b;
+  --viz-surface:#ffffff; --viz-ink:#0b0b0b; --viz-ink2:#52514e; --viz-muted:#898781;
+  --viz-grid:#e1e0d9; --viz-axis:#c3c2b7; --viz-dim:#c3c2b7; --viz-empty:#efeee9; --viz-hover:rgba(11,11,11,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --series-4:#c98500; --series-5:#d55181; --series-6:#0ca30c;
+    --viz-surface:#111114; --viz-ink:#f0efec; --viz-ink2:#c3c2b7; --viz-muted:#898781;
+    --viz-grid:#2c2c2a; --viz-axis:#383835; --viz-dim:#4a4a46; --viz-empty:#1f1f22; --viz-hover:rgba(255,255,255,.06);
+  }
+}
+:root[data-theme="dark"]{
+  --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --series-4:#c98500; --series-5:#d55181; --series-6:#0ca30c;
+  --viz-surface:#111114; --viz-ink:#f0efec; --viz-ink2:#c3c2b7; --viz-muted:#898781;
+  --viz-grid:#2c2c2a; --viz-axis:#383835; --viz-dim:#4a4a46; --viz-empty:#1f1f22; --viz-hover:rgba(255,255,255,.06);
+}
+.tnum{font-variant-numeric:tabular-nums}
+.spacer{flex:1}
+.small{font-size:12px}
+.nowrap{white-space:nowrap}
+.import-badge{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.tab-group{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;align-self:center;padding:0 4px 0 8px;white-space:nowrap}
+.tab-sep{width:1px;background:var(--border);margin:8px 6px;flex-shrink:0}
+
+/* Filter bar */
+.filterbar{border-top:1px solid var(--border)}
+.filterbar-inner{max-width:1280px;margin:0 auto;padding:8px 16px;display:flex;flex-direction:column;gap:8px}
+.frow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.fctl{display:flex;flex-direction:column;gap:3px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.fctl.inline{flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
+.fctl.dates{flex-direction:row;align-items:center;gap:6px}
+.fctl.grow,.grow{flex:1;min-width:200px}
+.fctl .sel,.fctl input{text-transform:none;letter-spacing:0;font-weight:500}
+.frow.groups{align-items:center;gap:6px}
+.flabel{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-right:4px}
+.gchip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+.gchip.on{border-color:var(--text);color:var(--text);background:var(--surface-2)}
+.gdot{display:inline-block;width:9px;height:9px;border-radius:50%;flex-shrink:0;vertical-align:middle;box-shadow:0 0 0 1px rgba(127,127,127,.25)}
+.frow.active{align-items:center;gap:6px}
+.fchip{display:inline-flex;gap:8px;align-items:center;font-size:12px;padding:3px 10px;border-radius:6px;border:1px solid var(--info);color:var(--info);background:transparent}
+.loading-dot{font-size:12px}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+
+/* Legislature layout */
+.legis.refetch .chart,.legis.refetch .table-wrap,.legis.refetch .tiles{opacity:.55;transition:opacity .2s}
+.view-head{margin:4px 0 16px}
+.view-head h1,.story-head h1{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.lede{color:var(--muted);font-size:14px;line-height:1.55;margin-top:8px;max-width:820px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:6px}
+.story-head{margin:8px 0 18px}
+.hero-num{font-size:52px;font-weight:800;letter-spacing:-.03em;display:inline-block;margin-right:6px}
+.story .lede{font-size:16px;color:var(--text)}
+.scope{display:inline-block;font-size:13px;font-weight:600;color:var(--info);border:1px solid var(--info);border-radius:6px;padding:3px 10px;margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:24px}
+.tiles.small{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:14px 0}
+.tile{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+button.tile:hover{border-color:var(--info)}
+.tile .tl{font-size:11px;color:var(--muted);font-weight:600}
+.tile .tv{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.tile .ts{font-size:11px;color:var(--muted)}
+.chapter{margin:28px 0 8px;max-width:1100px}
+.chapter > h2{font-size:20px;font-weight:800;letter-spacing:-.01em;display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.chapter > h2 .num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--border);font-size:13px;color:var(--muted)}
+.chapter > p{font-size:15px;line-height:1.6;margin:8px 0 12px;max-width:820px}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0;max-width:820px}
+.more{display:inline-block;font-size:13px;font-weight:600;margin:4px 18px 4px 0}
+.chart-card{background:var(--viz-surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:14px;min-width:0}
+.chart-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+.chart-head h3{font-size:14px;font-weight:700}
+.chart-head .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.head-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.tv-btn{font-size:11px;font-weight:600;border:1px solid var(--border);background:transparent;border-radius:6px;padding:4px 8px;color:var(--muted);white-space:nowrap}
+.tv-btn:hover{color:var(--text);border-color:var(--text)}
+.chart{width:100%;min-width:0;position:relative}
+.chart svg{display:block;overflow:visible;font-family:'Inter',system-ui,sans-serif}
+.chart.scroll-x{overflow-x:auto}
+.viz-hit{outline:none}
+.viz-hit.clickable{cursor:pointer}
+.viz-hit:focus-visible{stroke:var(--info);stroke-width:2}
+.viz-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--viz-ink2);margin:8px 0 6px}
+.viz-legend > span{display:inline-flex;align-items:center;gap:6px}
+.viz-key{width:10px;height:10px;border-radius:2px;display:inline-block}
+.viz-key-line{width:14px;height:2px;border-radius:1px;display:inline-block}
+.viz-tip{position:fixed;z-index:100;display:none;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-width:320px}
+.viz-tip-title{font-weight:600;color:var(--muted);margin-bottom:4px}
+.viz-tip-row{display:flex;gap:8px;align-items:center;line-height:1.6}
+.viz-tip-row strong{font-variant-numeric:tabular-nums;color:var(--text)}
+.viz-tip-row span:last-child{color:var(--muted)}
+.viz-tip-key{width:12px;height:2px;border-radius:1px;flex-shrink:0}
+.viz-empty{color:var(--muted);font-size:13px;padding:24px;text-align:center}
+.viz-table-wrap,.table-wrap{overflow-x:auto;max-height:460px;overflow-y:auto}
+.table-wrap{max-height:none;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.viz-table,.data{width:100%;border-collapse:collapse;font-size:12px}
+.viz-table th,.viz-table td,.data th,.data td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.viz-table th,.data th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;position:sticky;top:0;background:var(--surface);z-index:1}
+.data td.r,.data th.r{text-align:right}
+.data tr.clickable{cursor:pointer}
+.data tr.clickable:hover,.data tr.sel{background:var(--surface-2)}
+.data tr.ref-row td{background:var(--surface-2);font-size:12px}
+.th-sort{background:none;border:none;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;padding:0;white-space:nowrap}
+.t-title{font-weight:600;line-height:1.35}
+.heat td{transition:background .2s}
+.matrix th,.matrix td{white-space:nowrap}
+.sbadge,.obadge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.sbadge.adopte,.sbadge.promulgue{color:var(--accent);border-color:var(--accent)}
+.sbadge.rejete,.sbadge.censure_adoptee{color:var(--danger);border-color:var(--danger)}
+/* ---- Lecture d'un texte amendé ---- */
+.lec-tools{padding:6px 0 4px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.lec-tools .filters{margin-bottom:6px}
+.chips-row{flex-wrap:wrap;gap:6px}
+.sel-label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.lc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.lec-grid{display:grid;grid-template-columns:minmax(0,1fr) 18px;gap:14px;align-items:start}
+.lec-text{position:relative;min-width:0}
+.lec-head{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:center;margin:22px 0 4px}
+.lec-sect{margin:32px 0 8px;padding-top:12px;border-top:2px solid var(--border)}
+.lec-sect h2{font-size:16px;margin:0}
+.lec-art{font-size:15px;margin:22px 0 6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.lec-cnt{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--border);border-radius:9px;padding:0 7px;margin-left:auto;font-variant-numeric:tabular-nums}
+.lec-al{display:grid;grid-template-columns:34px 3px minmax(0,1fr) auto;gap:10px;align-items:start;padding:3px 0;border-radius:4px}
+.lec-al.has{background:var(--surface-2)}
+.lec-n{font-size:11px;color:var(--muted);text-align:right;padding-top:3px;font-variant-numeric:tabular-nums;user-select:none}
+.lec-mk{align-self:stretch;border-radius:2px}
+.lec-al.has .lec-mk{background:var(--mk)}
+.lec-t{margin:0;line-height:1.55;font-size:14px}
+.lec-al.titre .lec-t{font-weight:600}
+.lec-al .lec-cnt{margin:2px 6px 0 0}
+.lec-thread{margin:4px 0 10px 47px;padding-left:10px;border-left:3px solid var(--mk,var(--border))}
+.lec-th{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.lc{border:1px solid var(--border);border-radius:8px;background:var(--surface);margin:6px 0;overflow:hidden}
+.lc.flash{outline:2px solid var(--accent);outline-offset:2px}
+.lc-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 10px;font-size:13px}
+.lc.compact .lc-h{cursor:pointer}
+.lc-b{padding:0 10px 9px}
+.ld{border:1px solid var(--border);border-radius:6px;margin-top:6px;overflow:hidden}
+.ld-g{font-size:11px;font-weight:600;color:var(--muted);background:var(--surface-2);padding:3px 8px;border-bottom:1px solid var(--border)}
+.ld-t{margin:0;padding:6px 8px;line-height:1.6;font-size:14px}
+.ld-new{margin:0}
+.ld-new ins,.ld-t ins,.lec-t ins{background:var(--add-bg);text-decoration:none;box-shadow:inset 0 -1px 0 var(--add-strong)}
+.ld-t del,.lec-t del{background:var(--del-bg);text-decoration:line-through;text-decoration-color:var(--del-strong)}
+span:has(> del) + span > ins{margin-left:.3em}
+.ld-suppr .ld-t,.ld-article_suppr .ld-g{color:var(--danger)}
+.lc-note{margin-top:6px}
+.lc-note .pre{max-height:240px;overflow:auto;background:var(--surface-2);padding:6px 8px;border-radius:6px;white-space:pre-wrap}
+.lec-map{position:sticky;top:12px;height:calc(100vh - 24px);cursor:pointer}
+.lec-map-in{position:relative;height:100%;border-radius:4px;background:var(--surface-2);border:1px solid var(--border)}
+.lec-map .mk{position:absolute;right:0;height:3px;min-height:3px;border-radius:2px}
+.lec-map .mk-art{position:absolute;left:0;right:0;height:1px;background:var(--border)}
+.lec-map .mk-view{position:absolute;left:-2px;right:-2px;border:1.5px solid var(--text);border-radius:3px;pointer-events:none;opacity:.55}
+.amd-actions{display:flex;flex-wrap:wrap;gap:4px 14px}
+.ctx{margin-top:8px;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface)}
+.ctx-h{font-size:12px;font-weight:600;margin:0 0 6px}
+@media (max-width:760px){.lec-grid{grid-template-columns:minmax(0,1fr)}.lec-map{display:none}.lec-thread{margin-left:12px}.lec-al{grid-template-columns:26px 3px minmax(0,1fr) auto;gap:6px}}
+.sbadge.interrompu{color:var(--warn);border-color:var(--warn)}
+.sbadge.en_sommeil,.sbadge.non_examine{border-style:dashed}
+.idle{display:block;font-size:11px;color:var(--muted);margin-top:3px;white-space:normal}
+.cens-bar{position:relative;height:8px;border-radius:4px;background:var(--viz-empty, var(--border));overflow:visible;min-width:120px}
+.cens-bar>span{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--series-1, var(--accent))}
+.cens-bar>i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text, #000)}
+.cens-row.adoptee td{background:color-mix(in srgb, var(--danger) 8%, transparent)}
+.sbadge.irrecevable{color:var(--warn);border-color:var(--warn)}
+.result-count{font-size:12px;color:var(--muted)}
+.pager{display:flex;gap:12px;align-items:center;justify-content:center;margin:14px 0}
+.detail{border-color:var(--info)}
+.detail-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.card .detail-title,.detail-title{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.25;text-transform:none;color:var(--text);margin:2px 0 6px}
+.links{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:600;margin-top:6px}
+.sub-h{font-size:13px;font-weight:700;margin:16px 0 8px}
+.sec-h{font-size:18px;font-weight:800;margin:26px 0 4px}
+.timeline{list-style:none;border-left:2px solid var(--border);margin:6px 0 14px 6px;padding-left:16px}
+.timeline li{position:relative;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:5px 0;font-size:13px}
+.timeline li::before{content:"";position:absolute;left:-22px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--muted)}
+.timeline li.ok::before{border-color:var(--accent);background:var(--accent)}
+.timeline li.ko::before{border-color:var(--danger);background:var(--danger)}
+.tdate{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);min-width:130px}
+.badge{font-size:10px;font-weight:700;border:1px solid var(--border);border-radius:5px;padding:1px 6px;color:var(--muted)}
+.partners{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.pchip{display:inline-flex;gap:6px;align-items:center;font-size:12px;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 10px}
+.pchip:hover{border-color:var(--info)}
+.multiples{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0}
+.multiple{background:var(--viz-surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;text-align:left}
+.multiple:hover{border-color:var(--info)}
+.m-head{display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px}
+.m-head .muted{margin-left:auto;font-size:12px}
+.records{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin:10px 0}
+.record{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.record:hover{border-color:var(--info)}
+.record .rk{grid-row:span 3;font-size:18px;font-weight:800;color:var(--muted)}
+.record .rd{font-weight:700;font-size:13px}
+.record .rn{font-size:13px}
+.amd{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.amd-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.amd-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px}
+.amd-texte{font-size:12px;margin-top:4px}
+.amd-stats{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;font-family:'JetBrains Mono',monospace}
+.amd-stats .p{color:var(--accent)} .amd-stats .m{color:var(--danger)}
+.amd .diff{border:1px solid var(--border);border-radius:8px;margin:6px 0;max-height:260px;overflow:auto}
+.amd-body{margin-top:8px;border-top:1px solid var(--border);padding-top:8px}
+.amd-body h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 0 4px}
+.pre{white-space:pre-wrap;font-size:13px;line-height:1.5}
+.import-card p{margin:8px 0;font-size:14px}
+.ftoggle{display:none}
+@media(max-width:720px){
+  .topbar{position:static}
+  .ftoggle{display:flex;gap:8px;align-items:center;margin:8px 16px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px}
+  .fcount{background:var(--info);color:#fff;border-radius:999px;font-size:11px;padding:0 7px}
+  .filterbar:not(.open) .filterbar-inner{display:none}
+  .hero-num{font-size:40px}
+  .view-head h1,.story-head h1{font-size:22px}
+  .detail-head{flex-direction:column}
+  .tab-group{display:none}
+}
+</style>
+</head>
+<body>
+<div x-data="app()" x-init="init()" x-cloak @keydown.window="onKey($event)">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">Assemblée<span>Watch</span> · 17e</div>
+    <span class="sync-badge" :class="badgeClass()" :title="status.last_error || ''">
+      <span class="dot"></span>
+      <span class="mono" x-text="badgeLabel()"></span>
+      <span x-text="lastSyncLabel()"></span>
+    </span>
+    <div class="search" x-show="section === 'live'">
+      <input type="search" x-ref="q" x-model.debounce.150ms="q" placeholder="Rechercher un texte, un identifiant, une étape…" aria-label="Recherche globale">
+      <kbd x-show="!q">/</kbd>
+    </div>
+    <div class="spacer" x-show="section !== 'live'"></div>
+    <span class="import-badge" x-show="importLabel()" x-text="importLabel()"></span>
+    <button class="btn primary" @click="refresh()" :disabled="refreshing" x-show="section === 'live'">
+      <span x-text="refreshing ? 'Actualisation…' : 'Actualiser'"></span>
+    </button>
+    <button class="btn bell" :class="{on: panelOpen}" @click="togglePanel()" :aria-expanded="panelOpen" aria-controls="follow-panel" :aria-label="'Suivis et notifications' + (unread ? ' : ' + unread + ' non lue(s)' : '')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>
+      <span>Suivis</span>
+      <span class="bell-count" x-show="unread" x-text="unread > 99 ? '99+' : unread"></span>
+    </button>
+    <button class="btn" @click="toggleTheme()" :aria-label="'Basculer le thème'" x-text="isDark() ? 'Clair' : 'Sombre'"></button>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Vues">
+    <span class="tab-group">Législature</span>
+    <template x-for="v in lviews.filter(x => !x.hidden || lv === x.id)" :key="v.id">
+      <button class="tab" role="tab" :aria-selected="section === 'legis' && lv === v.id" :class="{on: section === 'legis' && lv === v.id}" @click="goLegis(v.id)" x-text="v.label"></button>
+    </template>
+    <span class="tab-sep" aria-hidden="true"></span>
+    <span class="tab-group">En direct</span>
+    <template x-for="v in views" :key="v.id">
+      <button class="tab" role="tab" :aria-selected="section === 'live' && view === v.id" :class="{on: section === 'live' && view === v.id}" @click="setView(v.id)">
+        <span x-text="v.label"></span><span class="count" x-show="viewCount(v.id) !== null" x-text="viewCount(v.id)"></span>
+      </button>
+    </template>
+  </nav>
+  <div class="filterbar" x-show="section === 'legis' && legisReady() && !['lecture', 'censures'].includes(lv)" :class="{open: fOpen}">
+    <button class="ftoggle" @click="fOpen = !fOpen" :aria-expanded="fOpen">
+      <span x-text="fOpen ? 'Masquer les filtres' : 'Filtres'"></span>
+      <span class="fcount" x-show="activeFilters().length" x-text="activeFilters().length"></span>
+    </button>
+    <div class="filterbar-inner">
+      <div class="frow">
+        <label class="fctl"><span>Période</span>
+          <select class="sel" x-model="F.period" @change="filtersChanged()">
+            <template x-for="p in periodes()" :key="p.id"><option :value="p.id" x-text="p.label" :selected="F.period === p.id"></option></template>
+          </select>
+        </label>
+        <template x-if="F.period === 'custom'">
+          <span class="fctl dates">
+            <input type="date" class="sel" x-model="F.from" @change="filtersChanged()" :min="facets.date_min" :max="facets.date_max" aria-label="Du">
+            <span class="muted">→</span>
+            <input type="date" class="sel" x-model="F.to" @change="filtersChanged()" :min="facets.date_min" :max="facets.date_max" aria-label="Au">
+          </span>
+        </template>
+        <label class="fctl"><span>Auteur</span>
+          <select class="sel" x-model="F.auteur_type" @change="filtersChanged()">
+            <option value="">Tous</option><option value="Député">Députés</option><option value="Rapporteur">Rapporteurs</option><option value="Gouvernement">Gouvernement</option>
+          </select>
+        </label>
+        <label class="fctl"><span>Lieu</span>
+          <select class="sel" x-model="F.lieu" @change="filtersChanged()">
+            <option value="">Commission + séance</option><option value="seance">Séance publique</option><option value="commission">Commission</option>
+          </select>
+        </label>
+        <label class="fctl"><span>Sort</span>
+          <select class="sel" x-model="F.statut" @change="filtersChanged()">
+            <option value="">Tous</option>
+            <template x-for="st in STATUTS" :key="st.id"><option :value="st.id" x-text="st.label" :selected="F.statut === st.id"></option></template>
+          </select>
+        </label>
+        <label class="fctl"><span>Opération</span>
+          <select class="sel" x-model="F.operation" @change="filtersChanged()">
+            <option value="">Toutes</option>
+            <template x-for="o in OPERATIONS" :key="o.id"><option :value="o.id" x-text="o.label" :selected="F.operation === o.id"></option></template>
+          </select>
+        </label>
+        <label class="fctl grow"><span>Rechercher dans les amendements</span>
+          <input type="search" class="sel" x-model.debounce.400ms="F.q" @input.debounce.400ms="filtersChanged()" placeholder="ex. : sécurité routière, ZAN, rapport…">
+        </label>
+      </div>
+      <div class="frow groups" role="group" aria-label="Groupes politiques">
+        <span class="flabel">Groupes</span>
+        <template x-for="g in facets.groupes" :key="g.abrev">
+          <button class="gchip" :class="{on: F.groupe.includes(g.abrev)}" :aria-pressed="F.groupe.includes(g.abrev)" @click="toggleGroupe(g.abrev)" :title="g.libelle">
+            <span class="gdot" :style="'background:' + g.couleur"></span><span x-text="g.abrev"></span>
+          </button>
+        </template>
+      </div>
+      <div class="frow active" x-show="activeFilters().length">
+        <template x-for="a in activeFilters()" :key="a.k">
+          <button class="fchip" @click="clearFilter(a.k)" :aria-label="'Retirer le filtre ' + a.label"><span x-text="a.label"></span><span aria-hidden="true">×</span></button>
+        </template>
+        <button class="link-btn" @click="clearAllFilters()">Tout effacer</button>
+        <span class="muted loading-dot" x-show="lloading">Mise à jour…</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="banner" x-show="section === 'live' && status.last_error" x-text="'Dernière synchronisation en échec : ' + status.last_error"></div>
+  <div class="banner" x-show="section === 'live' && status.source === 'cached'">Mode démonstration : la source officielle n'est pas joignable, les données affichées sont fictives.</div>
+  <div class="banner" x-show="section === 'legis' && lerror" x-text="'Erreur : ' + lerror"></div>
+
+  <!-- ===================== LÉGISLATURE ===================== -->
+  <template x-if="section === 'legis' && !legisReady()">
+    <div class="card import-card">
+      <h2>Import des données de la législature</h2>
+      <p>Les données ouvertes de l'Assemblée nationale (amendements, dossiers législatifs, députés) sont en cours d'import. Cette opération prend environ une minute après le téléchargement (~400 Mo).</p>
+      <p class="mono" x-text="importLabel() || (lstatus.import && lstatus.import.last_error ? 'Erreur : ' + lstatus.import.last_error : 'En attente…')"></p>
+      <button class="btn" @click="triggerImport()" x-show="!(lstatus.import && lstatus.import.running)">Lancer l'import</button>
+    </div>
+  </template>
+
+  <div class="legis" x-show="section === 'legis' && legisReady()" :class="{refetch: lloading}">
+  <!-- ===== Synthèse ===== -->
+  <section x-show="lv === 'synthese'" class="story">
+    <template x-if="ov">
+      <div>
+        <header class="story-head">
+          <p class="eyebrow">17e législature · données ouvertes de l'Assemblée nationale</p>
+          <h1><span class="hero-num" x-text="fmtN(ov.metrics.n)"></span> amendements</h1>
+          <p class="scope" x-show="story().scope" x-text="story().scope"></p>
+          <p class="lede" x-text="story().intro"></p>
+        </header>
+        <div class="tiles">
+          <button class="tile" @click="goLegis('amendements', {statut: 'adopte'})"><span class="tl">Amendements adoptés</span><span class="tv" x-text="fmtN(ov.metrics.adoptes)"></span><span class="ts" x-text="fmtP(ov.metrics.taux_adoption) + ' des déposés'"></span></button>
+          <div class="tile"><span class="tl">Taux de succès</span><span class="tv" x-text="fmtP(ov.metrics.taux_succes)"></span><span class="ts">adoptés / mis aux voix</span></div>
+          <button class="tile" @click="goLegis('textes'); txtVotes = true; loadLegis()"><span class="tl">Textes votés par l'AN</span><span class="tv" x-text="fmtN(ov.textes.votes_an)"></span><span class="ts" x-text="fmtN((ov.textes.adopte||0) + (ov.textes.promulgue||0)) + ' adoptés au total' + (story().scope ? ' · selon la période seule' : '')"></span></button>
+          <button class="tile" @click="txtStatut = 'promulgue'; goLegis('textes')"><span class="tl">Lois promulguées</span><span class="tv" x-text="fmtN(ov.textes.promulgue || 0)"></span><span class="ts" x-text="'issues de dossiers de la 17e' + (story().scope ? ' · selon la période seule' : '')"></span></button>
+          <button class="tile" @click="goLegis('amendements', {statut: 'irrecevable'})"><span class="tl">Irrecevables</span><span class="tv" x-text="fmtN(ov.metrics.irrecevables)"></span><span class="ts" x-text="fmtP(ov.metrics.taux_irrecevabilite)"></span></button>
+          <button class="tile" @click="goLegis('amendements', {operation: 'rapport'})"><span class="tl">Demandes de rapport</span><span class="tv" x-text="fmtN(ov.metrics.demandes_rapport)"></span><span class="ts">au Gouvernement</span></button>
+        </div>
+
+        <article class="chapter">
+          <h2><span class="num">1</span>Le rythme du travail parlementaire</h2>
+          <p x-text="story().rythme"></p>
+          <div class="chart-card">
+            <div class="chart-head"><div><h3>Amendements déposés par mois, selon leur sort</h3><p class="sub">Cliquez sur un mois pour lister ses amendements.</p></div><button class="tv-btn" @click="toggleTable('ov-mensuel')" x-text="tableView['ov-mensuel'] ? 'Graphique' : 'Tableau'"></button></div>
+            <div class="chart" x-effect="drawChart($el, 'ov-mensuel')"></div>
+          </div>
+          <a class="more" href="#" @click.prevent="goLegis('calendrier')">Jour par jour, semaine et saison : ouvrir le calendrier →</a>
+        </article>
+
+        <article class="chapter">
+          <h2><span class="num">2</span>Ce que deviennent les amendements</h2>
+          <p x-text="story().sort"></p>
+          <div class="chart-card">
+            <div class="chart-head"><div><h3>Répartition des amendements par sort</h3><p class="sub">Cliquez sur une part pour voir les amendements concernés.</p></div><button class="tv-btn" @click="toggleTable('ov-sort')" x-text="tableView['ov-sort'] ? 'Graphique' : 'Tableau'"></button></div>
+            <div class="chart" x-effect="drawChart($el, 'ov-sort')"></div>
+          </div>
+        </article>
+
+        <article class="chapter">
+          <h2><span class="num">3</span>Qui amende, et qui obtient gain de cause</h2>
+          <p x-text="story().auteurs"></p>
+          <div class="grid-2">
+            <div class="chart-card">
+              <div class="chart-head"><div><h3>Taux de succès par type d'auteur</h3><p class="sub">Part des amendements adoptés parmi ceux mis aux voix.</p></div><button class="tv-btn" @click="toggleTable('ov-auteurs')" x-text="tableView['ov-auteurs'] ? 'Graphique' : 'Tableau'"></button></div>
+              <div class="chart" x-effect="drawChart($el, 'ov-auteurs')"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-head"><div><h3>Amendements déposés par groupe</h3><p class="sub">Groupe de l'auteur au moment du dépôt. Cliquez pour voir ses députés.</p></div><button class="tv-btn" @click="toggleTable('ov-groupes')" x-text="tableView['ov-groupes'] ? 'Graphique' : 'Tableau'"></button></div>
+              <div class="chart" x-effect="drawChart($el, 'ov-groupes')"></div>
+            </div>
+          </div>
+          <p x-text="story().groupes"></p>
+          <a class="more" href="#" @click.prevent="goLegis('groupes')">Comparer les groupes sur tous les indicateurs →</a>
+          <a class="more" href="#" @click.prevent="goLegis('deputes')">Classement et profil de chaque député →</a>
+        </article>
+
+        <article class="chapter">
+          <h2><span class="num">4</span>L'ampleur des modifications</h2>
+          <p x-text="story().ampleur"></p>
+          <div class="chart-card">
+            <div class="chart-head"><div><h3>Nature des modifications proposées</h3><p class="sub">Déduite du dispositif de chaque amendement. Cliquez pour explorer.</p></div><button class="tv-btn" @click="toggleTable('ov-operations')" x-text="tableView['ov-operations'] ? 'Graphique' : 'Tableau'"></button></div>
+            <div class="chart" x-effect="drawChart($el, 'ov-operations')"></div>
+          </div>
+          <p class="note">Méthode : le jeu de données ne contient pas le texte initial des articles. L'ampleur est mesurée sur les fragments cités par le dispositif (« substituer aux mots … les mots … », « insérer … », « supprimer les mots … »). Les suppressions d'articles ou d'alinéas entiers sont comptées à part, leur longueur n'étant pas connue.</p>
+        </article>
+
+        <article class="chapter">
+          <h2><span class="num">5</span>Les textes qui concentrent les débats</h2>
+          <p x-text="story().textes"></p>
+          <div class="chart-card">
+            <div class="chart-head"><div><h3>Les 10 textes les plus amendés</h3><p class="sub">Cliquez sur un texte pour lister ses amendements.</p></div><button class="tv-btn" @click="toggleTable('ov-textes')" x-text="tableView['ov-textes'] ? 'Graphique' : 'Tableau'"></button></div>
+            <div class="chart" x-effect="drawChart($el, 'ov-textes')"></div>
+          </div>
+          <a class="more" href="#" @click.prevent="goLegis('textes')">Tous les textes de la législature et leurs votes →</a>
+        </article>
+      </div>
+    </template>
+  </section>
+
+  <!-- ===== Textes ===== -->
+  <section x-show="lv === 'textes'">
+    <div class="view-head">
+      <h1>Textes de la législature</h1>
+      <p class="lede">Tous les dossiers législatifs de la 17e législature, leurs votes à l'Assemblée et au Sénat, et les amendements qu'ils ont suscités. La période de la barre de filtres s'applique ; les autres filtres concernent les amendements.</p>
+    </div>
+    <div class="filters">
+      <input type="search" class="sel grow" x-model.debounce.300ms="txtQ" @input.debounce.300ms="txtPage = 0; loadTextes()" placeholder="Rechercher un titre (sans accents ok)…" aria-label="Rechercher un texte">
+      <button class="chip" :class="{on: !txtStatut}" @click="txtStatut = ''; txtPage = 0; loadTextes()">Tous</button>
+      <template x-for="st in TEXTE_STATUTS" :key="st.id">
+        <button class="chip" :class="{on: txtStatut === st.id}" @click="txtStatut = st.id; txtPage = 0; loadTextes()" x-text="st.label"></button>
+      </template>
+      <label class="check"><input type="checkbox" x-model="txtVotes" @change="txtPage = 0; loadTextes()"> Votés par l'AN</label>
+      <select class="sel" x-model="txtProc" @change="txtPage = 0; loadTextes()" aria-label="Procédure">
+        <option value="">Toutes procédures</option>
+        <template x-for="p in facets.procedures" :key="p.key"><option :value="p.key" x-text="p.key + ' (' + p.n + ')'"></option></template>
+      </select>
+      <select class="sel push" x-model="txtSort" @change="txtPage = 0; loadTextes()" aria-label="Tri">
+        <option value="amendements">Tri : amendements</option><option value="adoptes">Tri : amendements adoptés</option><option value="recent">Tri : activité récente</option><option value="vote">Tri : dernier vote AN</option><option value="depot">Tri : date de dépôt</option><option value="titre">Tri : titre</option>
+      </select>
+    </div>
+
+    <template x-if="txtD">
+      <div class="card detail" id="txt-detail">
+        <div class="detail-head">
+          <div>
+            <p class="eyebrow" x-text="txtD.texte.procedure + ' · ' + texteStatutLabel(txtD.texte.statut)"></p>
+            <p class="muted small" x-show="texteStatutHint(txtD.texte)" x-text="texteStatutHint(txtD.texte)"></p>
+            <h2 class="detail-title" x-text="txtD.texte.titre"></h2>
+            <p class="muted small">
+              <span x-text="'Déposé le ' + fmtDate(txtD.texte.date_depot)"></span>
+              <span x-show="txtD.texte.dernier_acte" x-text="' · Dernier acte : ' + txtD.texte.dernier_acte + ' (' + fmtDate(txtD.texte.date_maj) + ')'"></span>
+            </p>
+            <p class="links">
+              <a x-show="txtD.texte.url" :href="txtD.texte.url" target="_blank" rel="noopener noreferrer">Dossier sur le site de l'AN ↗</a>
+              <a x-show="txtD.texte.loi_url" :href="txtD.texte.loi_url" target="_blank" rel="noopener noreferrer" x-text="'Loi n° ' + txtD.texte.loi_numero + ' sur Légifrance ↗'"></a>
+            </p>
+          </div>
+          <div class="detail-actions">
+            <button class="follow-btn" :class="{on: isFollowed('texte', txtD.texte.id)}" :aria-pressed="isFollowed('texte', txtD.texte.id)" :aria-label="followAria('texte', txtD.texte.id, txtD.texte.titre)" :title="followAria('texte', txtD.texte.id, txtD.texte.titre)" @click.stop="toggleFollow('texte', txtD.texte.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span x-text="followLabel('texte', txtD.texte.id)"></span></button>
+            <button class="btn" @click="txtD = null">Fermer</button>
+          </div>
+        </div>
+        <div class="tiles small">
+          <div class="tile"><span class="tl">Amendements</span><span class="tv" x-text="fmtN(txtD.metrics.n)"></span></div>
+          <div class="tile"><span class="tl">Adoptés</span><span class="tv" x-text="fmtN(txtD.metrics.adoptes)"></span><span class="ts" x-text="fmtP(txtD.metrics.taux_adoption)"></span></div>
+          <div class="tile"><span class="tl">Taux de succès</span><span class="tv" x-text="fmtP(txtD.metrics.taux_succes)"></span></div>
+          <div class="tile"><span class="tl">Mots ajoutés / amdt</span><span class="tv" x-text="fmtD(txtD.metrics.moy_mots_ajoutes)"></span></div>
+        </div>
+        <h3 class="sub-h">Parcours et votes</h3>
+        <ol class="timeline">
+          <li x-show="txtD.texte.date_depot"><span class="tdate" x-text="fmtDate(txtD.texte.date_depot)"></span><span>Dépôt</span></li>
+          <template x-for="(vt, i) in txtD.votes" :key="i">
+            <li :class="vt.adopte ? 'ok' : 'ko'">
+              <span class="tdate" x-text="fmtDate(vt.date)"></span>
+              <span class="badge" x-text="{AN: 'Assemblée', SN: 'Sénat', CMP: 'CMP'}[vt.chambre] || vt.chambre"></span>
+              <span><strong x-text="vt.decision"></strong> <span class="muted" x-text="'— ' + vt.lecture"></span></span>
+            </li>
+          </template>
+          <li x-show="txtD.texte.date_promulgation" class="ok"><span class="tdate" x-text="fmtDate(txtD.texte.date_promulgation)"></span><span class="badge">JO</span><span><strong>Promulgation</strong> <span class="muted" x-text="'— loi n° ' + txtD.texte.loi_numero"></span></span></li>
+          <li x-show="!txtD.votes.length && !txtD.texte.date_promulgation" class="muted">Aucun vote enregistré pour l'instant.</li>
+        </ol>
+        <template x-if="txtD.metrics.n">
+          <div class="grid-2">
+            <div class="chart-card">
+              <div class="chart-head"><div><h3>Amendements par auteur</h3></div><button class="tv-btn" @click="toggleTable('td-groupes')" x-text="tableView['td-groupes'] ? 'Graphique' : 'Tableau'"></button></div>
+              <div class="chart" x-effect="drawChart($el, 'td-groupes')"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-head"><div><h3>Articles les plus amendés</h3></div><button class="tv-btn" @click="toggleTable('td-articles')" x-text="tableView['td-articles'] ? 'Graphique' : 'Tableau'"></button></div>
+              <div class="chart" x-effect="drawChart($el, 'td-articles')"></div>
+            </div>
+          </div>
+        </template>
+        <div class="amd-actions">
+          <button class="btn primary" x-show="txtD.metrics.n" @click="goLecture(txtD.texte.id)">Lire le texte avec ses amendements →</button>
+          <button class="btn" x-show="txtD.metrics.n" @click="drillTexte(txtD.texte.id, txtD.texte.titre)">Liste des amendements</button>
+        </div>
+      </div>
+    </template>
+
+    <template x-if="txts">
+      <div>
+        <p class="result-count" x-text="fmtN(txts.total) + ' texte(s)'"></p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Texte</th><th>Statut</th><th>Dépôt</th><th>Dernier vote AN</th><th class="r">Amendements</th><th class="r">Adoptés</th></tr></thead>
+            <tbody>
+              <template x-for="t in txts.textes" :key="t.id">
+                <tr class="clickable" @click="openTexte(t.id)" tabindex="0" @keydown.enter="openTexte(t.id)">
+                  <td><div class="t-title" x-text="t.titre"></div><div class="muted small" x-text="t.procedure + (t.legislature && t.legislature !== '17' ? ' · ouvert sous la ' + t.legislature + 'e législature' : '')"></div></td>
+                  <td><span class="sbadge" :class="t.statut" x-text="texteStatutLabel(t.statut)" :title="texteStatutHint(t)"></span><span class="idle" x-show="['interrompu','non_examine','en_sommeil'].includes(t.statut)" x-text="'dernier acte le ' + fmtDate(t.date_maj)"></span></td>
+                  <td class="nowrap" x-text="fmtDate(t.date_depot)"></td>
+                  <td class="nowrap" x-text="t.date_vote_an ? fmtDate(t.date_vote_an) : '—'"></td>
+                  <td class="r tnum" x-text="fmtN(t.amendements)"></td>
+                  <td class="r tnum" x-text="fmtN(t.adoptes)"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button class="btn" :disabled="txtPage === 0" @click="txtPage--; loadTextes()">← Précédents</button>
+          <span class="muted" x-text="'Page ' + (txtPage + 1) + ' / ' + Math.max(1, Math.ceil(txts.total / 40))"></span>
+          <button class="btn" :disabled="(txtPage + 1) * 40 >= txts.total" @click="txtPage++; loadTextes()">Suivants →</button>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <!-- ===== Motions de censure ===== -->
+  <section x-show="lv === 'censures'">
+    <div class="view-head">
+      <h1>Motions de censure</h1>
+      <p class="lede">Chaque motion de censure votée depuis le début de la législature. Une motion n'est adoptée que si elle réunit la majorité absolue des membres de l'Assemblée ; seuls les votes « pour » sont enregistrés. Article 49, alinéa 2 : motion déposée à l'initiative des députés. Alinéa 3 : réponse à l'engagement de la responsabilité du Gouvernement sur un texte, qui est considéré comme adopté si la motion est rejetée. Les filtres ne s'appliquent pas à cette vue.</p>
+    </div>
+    <template x-if="cens">
+      <div>
+        <div class="tiles small">
+          <div class="tile"><span class="tl">Motions votées</span><span class="tv" x-text="fmtN(cens.total)"></span></div>
+          <div class="tile"><span class="tl">Adoptées</span><span class="tv" x-text="fmtN(cens.adoptees)"></span><span class="ts">Gouvernement renversé</span></div>
+          <div class="tile"><span class="tl">Article 49, alinéa 3</span><span class="tv" x-text="fmtN(cens.censures.filter(c => c.article === '49-3').length)"></span><span class="ts">après engagement de responsabilité</span></div>
+          <div class="tile"><span class="tl">Plus proche de l'adoption</span><span class="tv" x-text="cens.censures.filter(c => !c.adoptee).length ? fmtN(Math.max(...cens.censures.filter(c => !c.adoptee).map(c => c.pour))) : '—'"></span><span class="ts">voix pour, motions rejetées</span></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Vote</th><th>Motion</th><th>Article</th><th>Voix pour / majorité requise</th><th>Résultat</th></tr></thead>
+            <tbody>
+              <template x-for="c in cens.censures" :key="c.scrutin">
+                <tr class="cens-row" :class="{adoptee: c.adoptee}">
+                  <td class="nowrap"><span x-text="fmtDate(c.date_vote)"></span><span class="idle" x-show="c.gouvernement_debut" x-text="'Gouvernement nommé le ' + fmtDate(c.gouvernement_debut)"></span></td>
+                  <td>
+                    <div class="t-title" x-text="c.article === '49-3' && c.dossier && !/^motion de censure/i.test(c.dossier) ? c.dossier : 'Motion de censure'"></div>
+                    <div class="muted small" x-show="c.auteurs" x-text="'Déposée par ' + c.auteurs"></div>
+                    <div class="muted small" x-show="c.par_groupe && c.par_groupe.length" x-text="'Pour : ' + (c.par_groupe || []).map(g => g.k + ' ' + g.n).join(', ')"></div>
+                    <p class="links small">
+                      <a :href="c.url_scrutin" target="_blank" rel="noopener noreferrer" x-text="'Scrutin n° ' + c.scrutin + ' ↗'"></a>
+                      <a x-show="c.dossier_id" href="#" @click.prevent="openTexte(c.dossier_id); goLegis('textes')">Dossier →</a>
+                    </p>
+                  </td>
+                  <td class="nowrap" x-text="c.article === '49-3' ? '49, al. 3' : c.article === '49-2' ? '49, al. 2' : '—'"></td>
+                  <td>
+                    <div class="tnum small" x-text="fmtN(c.pour) + ' / ' + fmtN(c.requis) + (c.adoptee ? '' : ' (manque ' + fmtN(Math.max(0, -censureMarge(c))) + ')')"></div>
+                    <div class="cens-bar" role="img" :aria-label="fmtN(c.pour) + ' voix pour, ' + fmtN(c.requis) + ' requises'"><span :style="'width:' + Math.min(100, c.pour / 577 * 100) + '%'"></span><i :style="'left:' + (c.requis / 577 * 100) + '%'"></i></div>
+                  </td>
+                  <td><span class="sbadge" :class="c.adoptee ? 'censure_adoptee' : 'censure_rejetee'" x-text="c.adoptee ? 'Adoptée' : 'Rejetée'"></span></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <p class="note" x-text="'Barre sur 577 sièges ; le trait marque la majorité requise. Répartition « pour » par groupe : ' + cens.note.toLowerCase()"></p>
+      </div>
+    </template>
+  </section>
+
+  <!-- ===== Députés ===== -->
+  <section x-show="lv === 'deputes'">
+    <div class="view-head">
+      <h1>Les députés et leurs amendements</h1>
+      <p class="lede">Volume, réussite et ampleur des modifications proposées par chaque député (amendements dont il est le premier signataire). Choisissez un ou plusieurs groupes dans la barre de filtres pour les mettre en évidence.</p>
+    </div>
+    <template x-if="depP">
+      <div class="card detail" id="dep-profile">
+        <div class="detail-head">
+          <div>
+            <p class="eyebrow"><span class="gdot" :style="'background:' + (depP.depute.couleur || 'var(--viz-dim)')"></span> <span x-text="(depP.depute.groupe_libelle || 'Sans groupe') + (depP.depute.departement ? ' · ' + depP.depute.departement + (depP.depute.circo ? ' (' + depP.depute.circo + 'e circ.)' : '') : '')"></span></p>
+            <h2 class="detail-title" x-text="depP.depute.nom"></h2>
+            <p class="links"><a :href="depURL(depP.depute.uid)" target="_blank" rel="noopener noreferrer">Fiche sur le site de l'AN ↗</a></p>
+          </div>
+          <div class="detail-actions">
+            <button class="follow-btn" :class="{on: isFollowed('depute', String(depP.depute.id))}" :aria-pressed="isFollowed('depute', String(depP.depute.id))" :aria-label="followAria('depute', String(depP.depute.id), depP.depute.nom)" :title="followAria('depute', String(depP.depute.id), depP.depute.nom)" @click.stop="toggleFollow('depute', String(depP.depute.id))"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span x-text="followLabel('depute', String(depP.depute.id))"></span></button>
+            <button class="btn" @click="closeDepute()">Fermer</button>
+          </div>
+        </div>
+        <div class="tiles small">
+          <div class="tile"><span class="tl">Amendements déposés</span><span class="tv" x-text="fmtN(depP.metrics.n)"></span><span class="ts" x-text="depP.rang + 'e sur ' + depP.auteurs + ' auteurs'"></span></div>
+          <div class="tile"><span class="tl">Adoptés</span><span class="tv" x-text="fmtN(depP.metrics.adoptes)"></span><span class="ts" x-text="fmtP(depP.metrics.taux_adoption) + ' des déposés'"></span></div>
+          <div class="tile"><span class="tl">Taux de succès</span><span class="tv" x-text="fmtP(depP.metrics.taux_succes)"></span><span class="ts" x-text="'Assemblée : ' + fmtP(depP.assemblee.metrics.taux_succes)"></span></div>
+          <div class="tile"><span class="tl">Mots ajoutés / supprimés</span><span class="tv" x-text="fmtD(depP.metrics.moy_mots_ajoutes) + ' / ' + fmtD(depP.metrics.moy_mots_supprimes)"></span><span class="ts">en moyenne par amendement</span></div>
+          <div class="tile"><span class="tl">Amendements cosignés</span><span class="tv" x-text="fmtN(depP.cosignes)"></span><span class="ts">d'autres auteurs</span></div>
+        </div>
+        <div class="chart-card ivp-card" x-show="ivpD">
+          <div class="chart-head">
+            <div>
+              <h3>Indice de valeur parlementaire</h3>
+              <p class="sub">Sur toute la législature, indépendamment des filtres. Même règle pour tous les députés, sur 100.</p>
+            </div>
+            <div class="ivp-score" x-show="ivpD && ivpD.evaluable">
+              <span class="tv" x-text="ivpD ? fmtD(ivpD.ivp) : ''"></span>
+              <span class="ts" x-text="ivpD && ivpD.rang ? ivpD.rang + 'e sur ' + Object.values(ivpMap).filter(x => x.rang).length + ' députés en fonction' : 'ancien député'"></span>
+            </div>
+          </div>
+          <p class="muted small" x-show="ivpD && !ivpD.evaluable">Moins d'un mois de mandat : pas encore évaluable.</p>
+          <div class="ivp-bars" x-show="ivpD && ivpD.evaluable">
+            <template x-for="c in (ivpD ? ivpD.composantes : [])" :key="c.key">
+              <div class="ivp-bar">
+                <span class="ivp-l" x-text="ivpCompLabel(c)"></span>
+                <span class="ivp-track" role="meter" :aria-label="c.label" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="c.valeur"><span class="ivp-fill" :style="'width:' + c.valeur + '%'"></span></span>
+                <span class="ivp-v tnum" x-text="fmtD(c.valeur)"></span>
+              </div>
+            </template>
+          </div>
+          <p class="small ivp-facts" x-show="ivpD && ivpD.evaluable" x-text="ivpD ? (fmtN(ivpD.stats.adoptes_substantiels) + ' amendements adoptés substantiels (' + fmtN(ivpD.stats.adoptes_cosmetiques) + ' rédactionnels écartés) · ' + fmtN(ivpD.stats.ppl_adoptees) + ' proposition(s) de loi adoptée(s) sur ' + fmtN(ivpD.stats.ppl_deposees) + ' · présent ' + fmtN(ivpD.stats.semaines_presentes) + ' semaines de séance sur ' + fmtN(ivpD.stats.semaines) + ' · ' + fmtD(ivpD.stats.themes) + ' sujets effectifs, ' + fmtN(ivpD.stats.dossiers) + ' textes') : ''"></p>
+          <details class="ivp-method" @toggle="$event.target.open && loadIVPMethod()">
+            <summary>Comment l'indice est calculé</summary>
+            <template x-if="ivpMethod">
+              <div>
+                <ul>
+                  <template x-for="c in ivpMethod.composantes" :key="c.key"><li><strong x-text="c.label + ' (' + Math.round(ivpMethod.poids[c.key] * 100) + ' %) : '"></strong><span x-text="c.regle"></span></li></template>
+                </ul>
+                <p class="muted small"><strong>Limites.</strong> <span x-text="ivpMethod.limites.join(' ')"></span></p>
+                <p class="muted small" x-text="'Version ' + ivpMethod.version + ' · API : /api/v1/score/methode'"></p>
+              </div>
+            </template>
+          </details>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head"><div><h3>Face à son groupe et à l'Assemblée</h3><p class="sub">Comparé au député moyen de son groupe et de l'Assemblée, sur la même période.</p></div><button class="tv-btn" @click="toggleTable('dp-compare')" x-text="tableView['dp-compare'] ? 'Graphique' : 'Tableau'"></button></div>
+          <div class="chart" x-effect="drawChart($el, 'dp-compare')"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head"><div><h3>Activité mois par mois</h3></div><button class="tv-btn" @click="toggleTable('dp-mensuel')" x-text="tableView['dp-mensuel'] ? 'Graphique' : 'Tableau'"></button></div>
+          <div class="chart" x-effect="drawChart($el, 'dp-mensuel')"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head"><div><h3>Sort de ses amendements</h3></div><button class="tv-btn" @click="toggleTable('dp-sort')" x-text="tableView['dp-sort'] ? 'Graphique' : 'Tableau'"></button></div>
+          <div class="chart" x-effect="drawChart($el, 'dp-sort')"></div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-head"><div><h3>Textes sur lesquels il ou elle amende le plus</h3></div><button class="tv-btn" @click="toggleTable('dp-textes')" x-text="tableView['dp-textes'] ? 'Graphique' : 'Tableau'"></button></div>
+            <div class="chart" x-effect="drawChart($el, 'dp-textes')"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head"><div><h3>Nature des modifications</h3></div><button class="tv-btn" @click="toggleTable('dp-ops')" x-text="tableView['dp-ops'] ? 'Graphique' : 'Tableau'"></button></div>
+            <div class="chart" x-effect="drawChart($el, 'dp-ops')"></div>
+          </div>
+        </div>
+        <h3 class="sub-h">Cosignataires les plus fréquents de ses amendements</h3>
+        <div class="partners">
+          <template x-for="p in depP.partenaires" :key="p.id">
+            <button class="pchip" @click="openDepute(p.id)"><span class="gdot" :style="'background:' + (p.couleur || 'var(--viz-dim)')"></span><span x-text="p.nom"></span><span class="muted" x-text="p.groupe + ' · ' + fmtN(p.n)"></span></button>
+          </template>
+          <span class="muted small" x-show="!depP.partenaires.length">Aucun cosignataire.</span>
+        </div>
+        <button class="btn primary" @click="drillDepute(depP.depute.id, depP.depute.nom)">Lire ses amendements →</button>
+      </div>
+    </template>
+
+    <template x-if="deps">
+      <div>
+        <div class="chart-card">
+          <div class="chart-head"><div><h3>Volume et réussite</h3><p class="sub">Chaque point est un député ayant au moins 5 amendements mis aux voix. Cliquez sur un point pour ouvrir son profil.</p></div><button class="tv-btn" @click="toggleTable('dep-scatter')" x-text="tableView['dep-scatter'] ? 'Graphique' : 'Tableau'"></button></div>
+          <div class="chart" x-effect="drawChart($el, 'dep-scatter')"></div>
+        </div>
+        <div class="filters">
+          <input type="search" class="sel grow" x-model.debounce.200ms="depQ" @input="depPage = 0" placeholder="Rechercher un député, un département…" aria-label="Rechercher un député">
+          <label class="fctl inline"><span>Au moins</span>
+            <select class="sel" x-model.number="depMin" @change="depPage = 0"><option :value="1">1 amendement</option><option :value="10">10 amendements</option><option :value="50">50 amendements</option><option :value="200">200 amendements</option></select>
+          </label>
+          <span class="muted push" x-text="fmtN(depRows().length) + ' député(s)'"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr>
+              <th>#</th>
+              <th><button class="th-sort" @click="depSortBy('nom')">Député <span x-text="depSort === 'nom' ? (depOrder === 'asc' ? '▲' : '▼') : ''"></span></button></th>
+              <template x-for="c in DEPUTE_COLS" :key="c.id">
+                <th class="r"><button class="th-sort" @click="depSortBy(c.id)" :aria-sort="depSort === c.id ? (depOrder === 'asc' ? 'ascending' : 'descending') : 'none'"><span x-text="c.label"></span> <span x-text="depSort === c.id ? (depOrder === 'asc' ? '▲' : '▼') : ''"></span></button></th>
+              </template>
+            </tr></thead>
+            <tbody>
+              <tr class="ref-row" x-show="depMoy()">
+                <td></td><td><em>Député moyen de l'Assemblée (mêmes filtres)</em></td>
+                <td class="r tnum" x-text="depMoy() && fmtD(depMoy().n)"></td><td></td>
+                <td class="r tnum" x-text="depMoy() && fmtP(depMoy().taux_adoption)"></td>
+                <td class="r tnum" x-text="depMoy() && fmtP(depMoy().taux_succes)"></td>
+                <td class="r tnum" x-text="depMoy() && fmtD(depMoy().moy_mots_ajoutes)"></td>
+                <td></td><td></td><td></td><td></td>
+              </tr>
+              <template x-for="(d, i) in depPageRows()" :key="d.id">
+                <tr class="clickable" @click="openDepute(d.id)" tabindex="0" @keydown.enter="openDepute(d.id)" :class="{sel: depPid == d.id}">
+                  <td class="muted tnum" x-text="depPage * 25 + i + 1"></td>
+                  <td><span class="gdot" :style="'background:' + (d.couleur || 'var(--viz-dim)')"></span> <span x-text="d.nom"></span> <span class="muted small" x-text="d.groupe"></span></td>
+                  <template x-for="c in DEPUTE_COLS" :key="c.id">
+                    <td class="r tnum" x-text="fmtMetric(d[c.id], c.f)"></td>
+                  </template>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button class="btn" :disabled="depPage === 0" @click="depPage--">← Précédents</button>
+          <span class="muted" x-text="'Page ' + (depPage + 1) + ' / ' + Math.max(1, Math.ceil(depRows().length / 25))"></span>
+          <button class="btn" :disabled="(depPage + 1) * 25 >= depRows().length" @click="depPage++">Suivants →</button>
+        </div>
+        <p class="note">Taux d'adoption : adoptés / déposés. Taux de succès : adoptés / (adoptés + rejetés), c'est-à-dire parmi les amendements effectivement mis aux voix. Mots + / − : moyenne des mots ajoutés et supprimés par amendement (hors amendements de crédits et sans dispositif publié).</p>
+      </div>
+    </template>
+  </section>
+
+  <!-- ===== Groupes ===== -->
+  <section x-show="lv === 'groupes'">
+    <div class="view-head">
+      <h1>Les groupes politiques</h1>
+      <p class="lede">Comparez les groupes sur l'indicateur de votre choix, puis observez leur rythme, la nature de leurs amendements et les alliances de cosignature. Un clic sur un groupe ouvre le classement de ses députés.</p>
+      <div class="follow-row" role="group" aria-label="Suivre un groupe">
+        <span class="flabel">Suivre un groupe</span>
+        <template x-for="g in facets.groupes" :key="g.abrev">
+          <button class="gchip" :class="{on: isFollowed('groupe', g.abrev)}" :aria-pressed="isFollowed('groupe', g.abrev)" @click="toggleFollow('groupe', g.abrev)" :title="followAria('groupe', g.abrev, g.libelle)">
+            <svg class="gstar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span class="gdot" :style="'background:' + g.couleur"></span><span x-text="g.abrev"></span>
+          </button>
+        </template>
+      </div>
+    </div>
+    <template x-if="grp">
+      <div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <div><h3>Classement des groupes</h3><p class="sub">Le point coloré reprend la couleur officielle du groupe.</p></div>
+            <div class="head-ctl">
+              <select class="sel" x-model="grpMetric" aria-label="Indicateur">
+                <template x-for="m in GROUP_METRICS" :key="m.id"><option :value="m.id" x-text="m.label" :selected="grpMetric === m.id"></option></template>
+              </select>
+              <button class="tv-btn" @click="toggleTable('grp-rank')" x-text="tableView['grp-rank'] ? 'Graphique' : 'Tableau'"></button>
+            </div>
+          </div>
+          <div class="chart" x-effect="grpMetric; drawChart($el, 'grp-rank')"></div>
+        </div>
+
+        <h2 class="sec-h">Rythme mensuel de chaque groupe</h2>
+        <p class="muted small">Même échelle pour tous les groupes : la hauteur se compare d'un groupe à l'autre. Survolez pour lire un mois.</p>
+        <div class="multiples">
+          <template x-for="g in grpSorted()" :key="g.abrev">
+            <button class="multiple" @click="drillGroupe(g.abrev)" :title="'Voir les députés ' + g.abrev">
+              <div class="m-head"><span class="gdot" :style="'background:' + g.couleur"></span><strong x-text="g.abrev"></strong><span class="muted tnum" x-text="fmtN(g.n)"></span></div>
+              <div class="chart" x-effect="drawMultiple($el, g.abrev)"></div>
+            </button>
+          </template>
+        </div>
+
+        <h2 class="sec-h">Que font les groupes de leurs amendements ?</h2>
+        <p class="muted small">Part de chaque type de modification dans les amendements du groupe (en %). Plus la case est foncée, plus la part est élevée.</p>
+        <div class="table-wrap">
+          <table class="data heat">
+            <thead><tr><th>Groupe</th><template x-for="o in OPERATIONS.filter(x => x.id !== 'autre')" :key="o.id"><th class="r" x-text="o.label"></th></template><th class="r">Mots + / amdt</th><th class="r">Mots − / amdt</th></tr></thead>
+            <tbody>
+              <template x-for="g in grpSorted()" :key="g.abrev">
+                <tr>
+                  <td><span class="gdot" :style="'background:' + g.couleur"></span> <span x-text="g.abrev"></span></td>
+                  <template x-for="c in opMix(g.abrev)" :key="c.id"><td class="r tnum" :style="heatPctStyle(c.pct)" :title="fmtN(c.n) + ' amendements'" x-text="fmtD(c.pct)"></td></template>
+                  <td class="r tnum" x-text="fmtD(g.moy_mots_ajoutes)"></td>
+                  <td class="r tnum" x-text="fmtD(g.moy_mots_supprimes)"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="sec-h">Qui cosigne les amendements de qui ?</h2>
+        <p class="muted small">Nombre de cosignatures apportées par les députés d'un groupe (colonnes) aux amendements déposés par un autre groupe (lignes). Les cosignatures internes au groupe sont exclues.</p>
+        <div class="table-wrap">
+          <table class="data heat matrix">
+            <thead><tr><th>Amendements de ↓ / cosignés par →</th><template x-for="h in grpSorted()" :key="h.abrev"><th class="r"><span class="gdot" :style="'background:' + h.couleur"></span> <span x-text="h.abrev"></span></th></template></tr></thead>
+            <tbody>
+              <template x-for="g in grpSorted()" :key="g.abrev">
+                <tr>
+                  <td><span class="gdot" :style="'background:' + g.couleur"></span> <span x-text="g.abrev"></span></td>
+                  <template x-for="h in grpSorted()" :key="h.abrev">
+                    <td class="r tnum" :style="g.abrev === h.abrev ? '' : heatStyle(crossCell(g.abrev, h.abrev), crossMax())" :title="g.abrev === h.abrev ? '' : fmtN(crossCell(g.abrev, h.abrev)) + ' cosignatures ' + h.abrev + ' sur des amendements ' + g.abrev" x-text="g.abrev === h.abrev ? '—' : (crossCell(g.abrev, h.abrev) ? fmtN(crossCell(g.abrev, h.abrev)) : '')"></td>
+                  </template>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <!-- ===== Calendrier ===== -->
+  <section x-show="lv === 'calendrier'">
+    <div class="view-head">
+      <h1>Le calendrier des amendements</h1>
+      <p class="lede">Chaque case est un jour : plus elle est foncée, plus d'amendements ont été déposés. Repérez les pics, puis voyez comment l'activité se répartit dans la semaine, au fil de l'année et aux heures de décision.</p>
+    </div>
+    <template x-if="temps">
+      <div>
+        <div class="chart-card">
+          <div class="chart-head"><div><h3>Dépôts jour par jour</h3><p class="sub">Cliquez sur un jour pour lire les amendements déposés ce jour-là.</p></div><button class="tv-btn" @click="toggleTable('cal-jours')" x-text="tableView['cal-jours'] ? 'Calendrier' : 'Tableau'"></button></div>
+          <div class="chart scroll-x" x-effect="drawChart($el, 'cal-jours')"></div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-head"><div><h3>Selon le jour de la semaine</h3><p class="sub">Amendements déposés.</p></div><button class="tv-btn" @click="toggleTable('cal-semaine')" x-text="tableView['cal-semaine'] ? 'Graphique' : 'Tableau'"></button></div>
+            <div class="chart" x-effect="drawChart($el, 'cal-semaine')"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head"><div><h3>À quelle heure les amendements sont-ils tranchés ?</h3><p class="sub">Heure de la décision (sort) en commission ou en séance.</p></div><button class="tv-btn" @click="toggleTable('cal-heures')" x-text="tableView['cal-heures'] ? 'Graphique' : 'Tableau'"></button></div>
+            <div class="chart" x-effect="drawChart($el, 'cal-heures')"></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head"><div><h3>Selon le mois de l'année</h3><p class="sub">Comparez les mêmes mois d'une année sur l'autre : la saison budgétaire (octobre-décembre) domine.</p></div><button class="tv-btn" @click="toggleTable('cal-mois')" x-text="tableView['cal-mois'] ? 'Graphique' : 'Tableau'"></button></div>
+          <div class="chart" x-effect="drawChart($el, 'cal-mois')"></div>
+        </div>
+        <h2 class="sec-h">Les journées record</h2>
+        <div class="records">
+          <template x-for="(r, i) in temps.jours_records" :key="r.periode">
+            <button class="record" @click="drillDay(r.periode)">
+              <span class="rk tnum" x-text="i + 1"></span>
+              <span class="rd" x-text="fmtDate(r.periode)"></span>
+              <span class="rn tnum" x-text="fmtN(r.n) + ' amendements'"></span>
+              <span class="muted small" x-text="fmtN(r.adoptes) + ' adoptés · ' + fmtN(r.irrecevables) + ' irrecevables'"></span>
+            </button>
+          </template>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <!-- ===== Lecture d'un texte amendé ===== -->
+  <section x-show="lv === 'lecture'" class="lecture">
+    <div class="view-head">
+      <p class="eyebrow"><a href="#" @click.prevent="goLegis('textes')">← Textes de la législature</a></p>
+      <h1 x-text="lec.d ? lec.d.texte.titre : 'Lecture du texte'"></h1>
+      <p class="lede">Le texte complet, avec chaque amendement placé sous l'alinéa qu'il modifie. Texte barré : supprimé ; texte souligné sur fond vert : ajouté. Chaque amendement est montré seul, appliqué au texte d'origine. La barre de droite situe les amendements dans tout le texte : cliquez pour vous y rendre.</p>
+    </div>
+    <template x-if="lec.d">
+      <div class="lec-tools">
+        <div class="filters">
+          <label class="sel-label">Version
+            <select class="sel" :value="lec.ref" @change="lecSetRef($event.target.value)" aria-label="Version du texte">
+              <template x-for="r in lec.d.refs" :key="r.ref"><option :value="r.ref" :selected="r.ref === lec.ref" x-text="r.label + ' — ' + fmtN(r.n) + ' amendements'"></option></template>
+            </select>
+          </label>
+          <select class="sel" :value="lec.depute" @change="lec.depute = $event.target.value; lecReload()" aria-label="Député">
+            <option value="">Tous les députés</option>
+            <template x-for="f in (lec.d.facettes ? lec.d.facettes.deputes : [])" :key="f.k"><option :value="f.k" :selected="f.k === lec.depute" x-text="f.label + ' (' + f.n + ')'"></option></template>
+          </select>
+          <select class="sel" :value="lec.lieu" @change="lec.lieu = $event.target.value; lecReload()" aria-label="Lieu d'examen">
+            <option value="">Commission et séance</option><option value="commission">Commission</option><option value="seance">Séance publique</option>
+          </select>
+          <label class="check"><input type="checkbox" x-model="lec.compact" @change="$nextTick(() => lecLayout())"> Replier les amendements</label>
+          <a class="small push" x-show="lec.d.doc && lec.d.doc.url" :href="lec.d.doc && lec.d.doc.url" target="_blank" rel="noopener noreferrer">Texte sur le site de l'AN ↗</a>
+        </div>
+        <div class="filters chips-row" x-show="lec.d.facettes">
+          <span class="small muted">Sort</span>
+          <template x-for="f in (lec.d.facettes ? lec.d.facettes.statuts : [])" :key="f.k">
+            <button class="chip" :class="{on: lec.statut.includes(f.k)}" :aria-pressed="lec.statut.includes(f.k)" @click="lecToggle('statut', f.k)"><span class="lc-dot" :style="'background:' + lecStatutColor(f.k)" aria-hidden="true"></span> <span x-text="statutLabel(f.k) + ' ' + fmtN(f.n)"></span></button>
+          </template>
+        </div>
+        <div class="filters chips-row" x-show="lec.d.facettes">
+          <span class="small muted">Groupe</span>
+          <template x-for="f in (lec.d.facettes ? lec.d.facettes.groupes : [])" :key="f.k">
+            <button class="chip" :class="{on: lec.groupe.includes(f.k)}" :aria-pressed="lec.groupe.includes(f.k)" @click="lecToggle('groupe', f.k)"><span class="gdot" :style="'background:' + (f.couleur || 'var(--viz-dim)')"></span> <span x-text="f.k + ' ' + fmtN(f.n)"></span></button>
+          </template>
+          <button class="chip" x-show="lecFiltered()" @click="lecClear()">Effacer les filtres</button>
+        </div>
+        <p class="result-count">
+          <span x-text="fmtN(lec.d.total || 0) + ' amendement(s) affiché(s) sur ' + fmtN(lec.d.total_ref || 0)"></span>
+          <span x-show="lec.d.tronque" x-text="' · seuls les ' + fmtN((lec.d.amendements || []).length) + ' premiers sont placés : affinez avec les filtres'"></span>
+          <span x-show="lec.loading"> · chargement…</span>
+        </p>
+        <p class="note" x-show="lec.d.doc_erreur" x-text="'Texte complet : ' + lec.d.doc_erreur"></p>
+      </div>
+    </template>
+    <p class="muted" x-show="lec.loading && !lec.d">Chargement du texte et placement des amendements (le premier affichage d'un texte le télécharge depuis le site de l'Assemblée)…</p>
+    <p class="error" x-show="lec.err" x-text="lec.err"></p>
+
+    <div class="lec-grid" x-show="lec.d">
+      <div id="lec-text" class="lec-text">
+        <template x-for="b in lecBlocks" :key="b.id">
+          <div :id="b.id" :class="'lb lb-' + b.k">
+            <template x-if="b.k === 'head'"><p class="lec-head" x-text="b.texte"></p></template>
+            <template x-if="b.k === 'sect'"><div class="lec-sect"><h2 x-text="b.texte"></h2><p class="muted small" x-text="b.sub"></p></div></template>
+            <template x-if="b.k === 'art'">
+              <h3 class="lec-art"><span x-text="b.titre"></span><span class="muted small" x-show="b.objet" x-text="' — ' + b.objet"></span><span class="lec-cnt" x-show="b.n" x-text="fmtN(b.n) + ' amdt' + (b.n > 1 ? 's' : '')"></span></h3>
+            </template>
+            <template x-if="b.k === 'al'">
+              <div class="lec-al" :class="{has: b.cnt, titre: b.titre}" :style="b.cnt ? '--mk:' + b.color : ''">
+                <span class="lec-n" x-text="b.n || ''"></span>
+                <span class="lec-mk" aria-hidden="true"></span>
+                <p class="lec-t" x-text="b.texte"></p>
+                <span class="lec-cnt" x-show="b.cnt" x-text="b.cnt"></span>
+              </div>
+            </template>
+            <template x-if="b.k === 'thread'">
+              <div class="lec-thread" :style="'--mk:' + b.color">
+                <p class="lec-th" x-show="lecThreadTitle(b)" x-text="lecThreadTitle(b)"></p>
+                <template x-for="a in lecVisible(b)" :key="a.uid">
+                    <article class="lc" :id="'am-' + a.uid" :class="{compact: lec.compact && !lec.open[a.uid]}">
+                      <header class="lc-h" @click="if (lec.compact) lec.open[a.uid] = !lec.open[a.uid]">
+                        <span class="lc-dot" :style="'background:' + lecStatutColor(a.statut)" aria-hidden="true"></span>
+                        <span class="amend-num" x-text="'N° ' + a.numero"></span>
+                        <span class="sbadge" :class="a.statut" x-text="statutLabel(a.statut)"></span>
+                        <button class="link-btn" x-show="a.auteur_id && a.auteur_type === 'Député'" @click.stop="goLegis('deputes', {depute: String(a.auteur_id), deputeNom: a.auteur})"><span class="gdot" :style="'background:' + (a.couleur || 'var(--viz-dim)')"></span> <span x-text="a.auteur"></span></button>
+                        <span x-show="!(a.auteur_id && a.auteur_type === 'Député')" x-text="a.auteur ? a.auteur + ' (' + a.auteur_type + ')' : a.auteur_type"></span>
+                        <span class="muted small" x-text="[a.groupe, 'déposé le ' + fmtDate(a.date_depot), a.seance ? 'séance' : 'commission', a.cosign ? fmtN(a.cosign) + ' cosignataire(s)' : ''].filter(Boolean).join(' · ')"></span>
+                        <span class="obadge" x-show="a.cosmetique" title="Amendement rédactionnel ou de coordination">Rédactionnel</span>
+                        <span class="push"></span>
+                        <button class="follow-btn sm" :class="{on: isFollowed('amendement', a.uid)}" :aria-pressed="isFollowed('amendement', a.uid)" :aria-label="followAria('amendement', a.uid, 'l’amendement n° ' + a.numero)" :title="followAria('amendement', a.uid, 'l’amendement n° ' + a.numero)" @click.stop="toggleFollow('amendement', a.uid)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+                        <a class="small" :href="a.url" target="_blank" rel="noopener noreferrer" @click.stop>AN ↗</a>
+                      </header>
+                      <div class="lc-b" x-show="!lec.compact || lec.open[a.uid]">
+                        <template x-for="(d, i) in a.diffs" :key="i">
+                          <div class="ld" :class="'ld-' + d.type">
+                            <div class="ld-g" x-text="lecDiffLabel(d)"></div>
+                            <template x-if="d.segs && d.segs.length">
+                              <p class="ld-t"><template x-for="(sg, j) in d.segs" :key="j"><span><template x-if="sg.t === 'eq'"><span x-text="sg.s"></span></template><template x-if="sg.t === 'del'"><del x-text="sg.s"></del></template><template x-if="sg.t === 'ins'"><ins x-text="sg.s"></ins></template></span></template></p>
+                            </template>
+                            <template x-if="d.lignes && d.lignes.length">
+                              <div><template x-for="(l, j) in d.lignes" :key="j"><p class="ld-t ld-new"><ins x-text="l"></ins></p></template></div>
+                            </template>
+                          </div>
+                        </template>
+                        <div class="lc-note" x-show="a.etat !== 'ok'">
+                          <p class="muted small" x-text="lecEtatNote(a)"></p>
+                          <p class="pre small" x-show="a.dispositif" x-text="a.dispositif"></p>
+                        </div>
+                      </div>
+                    </article>
+                </template>
+                <button class="link-btn small" x-show="b.list.length > 3" @click="lec.more[b.id] = !lec.more[b.id]; $nextTick(() => lecLayout())" x-text="lec.more[b.id] ? 'Réduire' : 'Afficher les ' + (b.list.length - 3) + ' autres amendements'"></button>
+              </div>
+            </template>
+          </div>
+        </template>
+        <p class="empty" x-show="lec.d && !lecBlocks.length">Aucun amendement ne correspond aux filtres.</p>
+      </div>
+      <aside class="lec-map" aria-label="Repérage des amendements dans le texte" @click="lecJumpTo($event)">
+        <div class="lec-map-in">
+          <template x-for="m in lecMarks" :key="m.id">
+            <span :class="m.art ? 'mk-art' : 'mk'" :style="'top:' + m.top + '%;' + (m.art ? '' : 'width:' + m.w + '%;background:' + m.color)" :title="m.title"></span>
+          </template>
+          <span class="mk-view" :style="'top:' + lecView.top + '%;height:' + lecView.h + '%'"></span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== Amendements ===== -->
+  <section x-show="lv === 'amendements'">
+    <div class="view-head">
+      <h1>Explorer les amendements</h1>
+      <p class="lede">Tous les amendements correspondant aux filtres. La recherche porte sur le dispositif, l'exposé sommaire et l'article visé, sans tenir compte des accents.</p>
+    </div>
+    <div class="filters">
+      <span class="result-count" x-text="amds ? fmtN(amds.total) + ' amendement(s)' : ''"></span>
+      <select class="sel push" x-model="amdSort" @change="amdPage = 0; loadAmendements()" aria-label="Tri">
+        <option value="recent">Plus récents</option><option value="ancien">Plus anciens</option><option value="ampleur">Plus grande ampleur (mots)</option><option value="cosign">Plus cosignés</option>
+      </select>
+    </div>
+    <template x-if="amds">
+      <div>
+        <template x-for="a in amds.amendements" :key="a.uid">
+          <article class="amd">
+            <header class="amd-h">
+              <span class="amend-num" x-text="'N° ' + a.numero"></span>
+              <span class="sbadge" :class="a.statut" x-text="statutLabel(a.statut)"></span>
+              <span class="obadge" x-text="opLabel(a.operation)"></span>
+              <span class="muted small" x-text="(a.seance ? 'Séance' : 'Commission') + ' · ' + fmtDate(a.date_depot)"></span>
+              <span class="push"></span>
+              <button class="follow-btn sm" :class="{on: isFollowed('amendement', a.uid)}" :aria-pressed="isFollowed('amendement', a.uid)" :aria-label="followAria('amendement', a.uid, 'l’amendement n° ' + a.numero)" :title="followAria('amendement', a.uid, 'l’amendement n° ' + a.numero)" @click.stop="toggleFollow('amendement', a.uid)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span x-text="followLabel('amendement', a.uid)"></span></button>
+              <a class="small" :href="a.url" target="_blank" rel="noopener noreferrer">Sur le site de l'AN ↗</a>
+            </header>
+            <div class="amd-meta">
+              <button class="link-btn" x-show="a.auteur_id && a.auteur_type === 'Député'" @click="goLegis('deputes', {depute: String(a.auteur_id), deputeNom: a.auteur})"><span class="gdot" :style="'background:' + (a.couleur || 'var(--viz-dim)')"></span> <span x-text="a.auteur"></span></button>
+              <span x-show="!(a.auteur_id && a.auteur_type === 'Député')" x-text="a.auteur ? a.auteur + ' (' + a.auteur_type + ')' : a.auteur_type"></span>
+              <span class="muted small" x-text="(a.groupe ? a.groupe + ' · ' : '') + (a.cosignataires ? fmtN(a.cosignataires) + ' cosignataire(s)' : 'aucun cosignataire')"></span>
+            </div>
+            <div class="amd-texte"><button class="link-btn" @click="openTexte(a.texte_id); goLegis('textes')" x-text="a.texte || a.texte_id"></button><span class="muted" x-show="a.article" x-text="' — ' + a.article"></span></div>
+            <div class="amd-stats small">
+              <span class="p" x-text="'+' + fmtN(a.mots_ajoutes) + ' mots'"></span>
+              <span class="m" x-text="'−' + fmtN(a.mots_supprimes) + ' mots'"></span>
+              <span class="muted" x-show="a.suppression_totale">suppression d'un article ou alinéa entier</span>
+              <span class="muted" x-show="a.credits_eur" x-text="fmtE(a.credits_eur) + ' déplacés'"></span>
+            </div>
+            <template x-if="amdDiff(a).length">
+              <div class="diff"><template x-for="(op, k) in amdDiff(a)" :key="k"><span><template x-if="op.t === 'eq'"><span x-text="op.v"></span></template><template x-if="op.t === 'del'"><del x-text="op.v"></del></template><template x-if="op.t === 'add'"><ins x-text="op.v"></ins></template></span></template></div>
+            </template>
+            <div class="amd-actions">
+              <button class="link-btn small" x-show="a.texte_ref" @click="amdContext(a)" :aria-expanded="!!lecCtx[a.uid]" x-text="lecCtx[a.uid] ? 'Masquer le texte' : 'Voir la modification dans le texte'"></button>
+              <button class="link-btn small" x-show="a.texte_ref" @click="goLecture(a.texte_id, a.texte_ref, a.uid)">Ouvrir le texte complet avec tous ses amendements →</button>
+              <button class="link-btn small" @click="amdOpen[a.uid] = !amdOpen[a.uid]" x-text="amdOpen[a.uid] ? 'Masquer le dispositif et l’exposé' : 'Lire le dispositif et l’exposé sommaire'"></button>
+            </div>
+            <template x-if="lecCtx[a.uid]">
+              <div class="ctx">
+                <p class="muted small" x-show="lecCtx[a.uid].loading">Chargement du texte…</p>
+                <p class="error small" x-show="lecCtx[a.uid].erreur" x-text="lecCtx[a.uid].erreur"></p>
+                <template x-if="!lecCtx[a.uid].loading && !lecCtx[a.uid].erreur">
+                  <div>
+                    <p class="ctx-h" x-show="lecCtx[a.uid].article" x-text="lecCtx[a.uid].article ? lecCtx[a.uid].article.titre + (lecCtx[a.uid].article.objet ? ' — ' + lecCtx[a.uid].article.objet : '') : ''"></p>
+                    <template x-for="(r, i) in ctxRows(lecCtx[a.uid])" :key="i">
+                      <div class="lec-al" :class="{has: r.diff || r.ajout}" style="--mk: var(--accent)">
+                        <span class="lec-n" x-text="r.n || '+'"></span>
+                        <span class="lec-mk" aria-hidden="true"></span>
+                        <template x-if="r.diff"><p class="lec-t"><template x-for="(sg, j) in r.diff.segs" :key="j"><span><template x-if="sg.t === 'eq'"><span x-text="sg.s"></span></template><template x-if="sg.t === 'del'"><del x-text="sg.s"></del></template><template x-if="sg.t === 'ins'"><ins x-text="sg.s"></ins></template></span></template></p></template>
+                        <template x-if="r.ajout"><div class="lec-t"><template x-for="(l, j) in r.ajout" :key="j"><p class="ld-new"><ins x-text="l"></ins></p></template></div></template>
+                        <template x-if="!r.diff && !r.ajout"><p class="lec-t muted" x-text="r.texte"></p></template>
+                      </div>
+                    </template>
+                    <template x-for="(d, i) in ctxArticleDiffs(lecCtx[a.uid])" :key="'x' + i">
+                      <div class="ld" :class="'ld-' + d.type"><div class="ld-g" x-text="lecDiffLabel(d)"></div><template x-for="(l, j) in (d.lignes || [])" :key="j"><p class="ld-t ld-new"><ins x-text="l"></ins></p></template></div>
+                    </template>
+                    <p class="muted small" x-show="lecCtx[a.uid].etat && lecCtx[a.uid].etat !== 'ok'" x-text="lecCtx[a.uid].etat === 'partiel' ? 'Une partie du dispositif n’a pas pu être placée dans le texte : voir le dispositif.' : (lecCtx[a.uid].doc_erreur ? 'Texte complet non disponible : ' + lecCtx[a.uid].doc_erreur : (lecCtx[a.uid].dispositif ? 'Modification non reconstituée automatiquement : voir le dispositif.' : 'Dispositif non publié.'))"></p>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <div x-show="amdOpen[a.uid]" class="amd-body">
+              <h4>Dispositif</h4><p class="pre" x-text="a.dispositif || '(non publié)'"></p>
+              <h4 x-show="a.expose">Exposé sommaire</h4><p class="pre muted" x-show="a.expose" x-text="a.expose"></p>
+              <p class="muted small" x-text="'État : ' + a.etat"></p>
+            </div>
+          </article>
+        </template>
+        <div class="empty" x-show="!amds.amendements.length">Aucun amendement ne correspond aux filtres.</div>
+        <div class="pager" x-show="amds.total > 20">
+          <button class="btn" :disabled="amdPage === 0" @click="amdPage--; loadAmendements(); window.scrollTo({top: 0})">← Précédents</button>
+          <span class="muted" x-text="'Page ' + (amdPage + 1) + ' / ' + fmtN(Math.ceil(amds.total / 20))"></span>
+          <button class="btn" :disabled="(amdPage + 1) * 20 >= amds.total" @click="amdPage++; loadAmendements(); window.scrollTo({top: 0})">Suivants →</button>
+        </div>
+      </div>
+    </template>
+  </section>
+  </div>
+
+  <!-- ===================== EN DIRECT ===================== -->
+  <div x-show="section === 'live'">
+
+  <!-- ===================== Tableau de bord ===================== -->
+  <section x-show="view === 'dashboard'">
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Textes en séance</div>
+        <div class="value green" x-text="status.active_seance_count ?? 0"></div>
+        <div class="sub" x-text="(status.total_dossiers ?? 0) + ' textes suivis'"></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Amendements restants</div>
+        <div class="value amber" x-text="fmtInt(status.amendments_remaining)"></div>
+        <div class="sub" x-text="fmtInt(status.amendments_total) + ' déposés au total'"></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Avancement moyen</div>
+        <div class="value" x-text="fmtPct(status.overall_progress_pct)"></div>
+        <div class="sub">procédure ou examen des amendements</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Points bloquants</div>
+        <div class="value red" x-text="status.blocked_count ?? 0"></div>
+        <div class="sub">textes signalés bloqués</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h2><span>En séance — Hémicycle</span><button @click="goFiltered({status:'seance'})" x-show="seanceDossiers().length">Voir dans Textes</button></h2>
+          <div class="seance-list">
+            <template x-for="d in seanceDossiers().slice(0, 5)" :key="d.id">
+              <div class="seance-item">
+                <div style="min-width:0">
+                  <div class="t" x-text="d.title"></div>
+                  <div class="mono muted" style="font-size:11px;margin-top:4px" x-text="d.last_event || stageLabel(d.stage)"></div>
+                </div>
+                <button class="link-btn" @click="openDossier(d.id)">Détails</button>
+              </div>
+            </template>
+            <div class="empty" x-show="!seanceDossiers().length">Aucun texte en séance publique actuellement.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span>Activité récente</span><button @click="setView('activity')">Tout voir</button></h2>
+          <template x-for="e in filteredEvents().slice(0, 8)" :key="e.id">
+            <div class="feed-item">
+              <div class="feed-time" x-text="fmtClock(e.timestamp)"></div>
+              <span class="feed-kind" :class="e.kind" x-text="kindLabel(e.kind)"></span>
+              <div class="feed-body">
+                <div x-text="e.summary"></div>
+                <button class="feed-title" @click="openDossier(e.dossier_id)" x-text="e.dossier_title || e.dossier_id"></button>
+              </div>
+            </div>
+          </template>
+          <div class="empty" x-show="!filteredEvents().length">Aucune activité.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Répartition par étape</h2>
+          <div class="stage-dist">
+            <template x-for="s in stages" :key="s.id">
+              <button class="stage-row" @click="goFiltered({stage:s.id})" :title="'Filtrer : ' + s.label">
+                <span x-text="s.label"></span>
+                <span class="bar"><span class="bar-fill" style="display:block" :style="`width:${stagePct(s.id)}%`"></span></span>
+                <span class="mono" style="text-align:right" x-text="stageCount(s.id)"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Amendements (tous textes)</h2>
+          <div class="amend-bar" role="img" :aria-label="`${status.amendments_adopted||0} adoptés, ${status.amendments_rejected||0} rejetés, ${status.amendments_remaining||0} restants`">
+            <div style="background:var(--accent)" :style="`width:${amendPct('adopted')}%`"></div>
+            <div style="background:var(--danger)" :style="`width:${amendPct('rejected')}%`"></div>
+            <div style="background:var(--warn)" :style="`width:${amendPct('remaining')}%`"></div>
+          </div>
+          <div class="legend">
+            <span><span class="legend-dot" style="background:var(--accent)"></span>Adoptés <b x-text="fmtInt(status.amendments_adopted)"></b></span>
+            <span><span class="legend-dot" style="background:var(--danger)"></span>Rejetés <b x-text="fmtInt(status.amendments_rejected)"></b></span>
+            <span><span class="legend-dot" style="background:var(--warn)"></span>Restants <b x-text="fmtInt(status.amendments_remaining)"></b></span>
+          </div>
+          <p class="muted" style="font-size:11px;margin-top:10px" x-show="!status.amendments_total">
+            La source officielle n'expose pas les amendements dans la liste des dossiers ; consultez chaque dossier sur le site de l'Assemblée.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Textes ===================== -->
+  <section x-show="view === 'dossiers'">
+    <div class="filters">
+      <template x-for="f in statusFilters" :key="f.id">
+        <button class="chip" :class="{on: fStatus === f.id}" @click="fStatus = f.id">
+          <span x-text="f.label"></span><span class="n" x-text="statusFilterCount(f.id)"></span>
+        </button>
+      </template>
+      <select class="sel" x-model="fStage" aria-label="Étape">
+        <option value="">Toutes étapes</option>
+        <template x-for="s in stages" :key="s.id"><option :value="s.id" x-text="s.label + ' (' + stageCount(s.id) + ')'"></option></template>
+      </select>
+      <select class="sel push" x-model="sort" @change="loadDossiers()" aria-label="Tri">
+        <option value="progress">Tri : avancement</option>
+        <option value="remaining">Tri : amendements restants</option>
+        <option value="recent">Tri : mise à jour</option>
+        <option value="title">Tri : titre</option>
+      </select>
+    </div>
+    <div class="result-count" x-text="filteredDossiers().length + ' texte(s)' + (q ? ' pour « ' + q + ' »' : '')"></div>
+
+    <template x-if="loading && !dossiers.length"><div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></template>
+
+    <template x-for="(d, i) in filteredDossiers()" :key="d.id">
+      <article class="dossier" :id="'dossier-' + d.id" :class="{flash: flashId === d.id}">
+        <div class="dossier-top">
+          <div class="rank" x-text="String(i+1).padStart(2,'0')"></div>
+          <div style="min-width:0;flex:1">
+            <div class="dossier-title">
+              <template x-for="(p, k) in highlight(d.title, q)" :key="k"><span><template x-if="p.m"><mark x-text="p.t"></mark></template><template x-if="!p.m"><span x-text="p.t"></span></template></span></template>
+            </div>
+            <div class="dossier-sub" x-text="d.uid + (d.short_title ? ' · ' + d.short_title : '')"></div>
+            <div class="mini-track" :aria-label="'Étape : ' + stageLabel(d.stage)">
+              <template x-for="(s, k) in stages" :key="s.id"><span :class="trackClass(d.stage, k)" :title="s.label"></span></template>
+            </div>
+            <div class="tags">
+              <span class="tag live" x-show="d.active_in_seance">En séance</span>
+              <span class="tag block" x-show="(d.whats_blocking || []).length">Bloqué</span>
+              <span class="tag" x-text="stageLabel(d.stage)"></span>
+            </div>
+            <div class="status-line" x-show="d.last_event" x-text="d.last_event"></div>
+          </div>
+          <div class="score">
+            <div class="pct" x-text="fmtPct(d.progress_pct)"></div>
+            <div class="lbl" x-text="d.amendments_total ? 'amendements examinés' : 'de la procédure'"></div>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="link-btn" @click="toggleOpen(d.id)" :aria-expanded="!!open[d.id]" x-text="open[d.id] ? 'Masquer les détails' : 'Détails et amendements'"></button>
+          <a x-show="safeUrl(d.dossier_url)" :href="safeUrl(d.dossier_url)" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:600">Dossier officiel ↗</a>
+          <span class="muted mono push" style="font-size:11px" x-text="'mis à jour il y a ' + timeAgo(d.updated_at)"></span>
+          <button class="follow-btn sm" :class="{on: isFollowed('dossier', d.id)}" :aria-pressed="isFollowed('dossier', d.id)" :aria-label="followAria('dossier', d.id, d.short_title || d.title)" :title="followAria('dossier', d.id, d.short_title || d.title)" @click.stop="toggleFollow('dossier', d.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span x-text="followLabel('dossier', d.id)"></span></button>
+        </div>
+
+        <div class="drawer" x-show="open[d.id]">
+          <div class="drawer-cols">
+            <div>
+              <h3>Ce qui avance</h3>
+              <ul><template x-for="(a, k) in (d.whats_advancing || [])" :key="k"><li x-text="a"></li></template></ul>
+              <div x-show="!(d.whats_advancing || []).length" class="muted" style="font-size:12px">—</div>
+            </div>
+            <div class="block">
+              <h3>Ce qui bloque</h3>
+              <ul><template x-for="(b, k) in (d.whats_blocking || [])" :key="k"><li x-text="b"></li></template></ul>
+              <div x-show="!(d.whats_blocking || []).length" class="muted" style="font-size:12px">—</div>
+            </div>
+          </div>
+          <div class="drawer-foot" x-show="d.amendments_total">
+            <span x-text="d.amendments_adopted"></span> adoptés · <span x-text="d.amendments_rejected"></span> rejetés · <span x-text="d.amendments_remaining"></span> restants · article en cours : <span x-text="d.current_article || '—'"></span>
+          </div>
+
+          <div class="amend-viewer" x-show="open[d.id]">
+            <div class="amend-head">
+              <h3>Amendements <span class="mono" x-text="amend[d.id] ? '(' + amend[d.id].length + ')' : ''"></span></h3>
+            </div>
+            <template x-if="amend[d.id] && amend[d.id].length">
+              <div class="amend-controls">
+                <input type="search" placeholder="Filtrer : auteur, groupe, texte…" x-model.debounce.150ms="ui(d.id).q" aria-label="Recherche dans les amendements">
+                <div style="display:flex;gap:4px;flex-wrap:wrap">
+                  <template x-for="f in amendFilters" :key="f.id">
+                    <button class="chip sm" :class="{on: ui(d.id).status === f.id}" @click="ui(d.id).status = f.id" x-text="f.label"></button>
+                  </template>
+                </div>
+                <select class="sel" x-model="ui(d.id).article" aria-label="Article">
+                  <option value="all">Tous articles</option>
+                  <template x-for="a in articleList(d.id)" :key="a"><option :value="a" x-text="a"></option></template>
+                </select>
+                <div class="seg" role="group" aria-label="Vue du diff">
+                  <button :class="{on: ui(d.id).view === 'unified'}" @click="ui(d.id).view = 'unified'">Unifié</button>
+                  <button :class="{on: ui(d.id).view === 'split'}" @click="ui(d.id).view = 'split'">Côte à côte</button>
+                </div>
+              </div>
+            </template>
+            <div x-show="amendLoading[d.id] && !amend[d.id]" class="muted" style="font-size:12px;padding:8px 0">Chargement des amendements…</div>
+            <div x-show="amendError[d.id]" class="banner" x-text="amendError[d.id]"></div>
+
+            <template x-for="a in filteredAmendments(d.id)" :key="a.id">
+              <div class="amend-card">
+                <div class="amend-title">
+                  <span class="amend-num" x-text="'Amendement n° ' + a.number"></span>
+                  <span class="amend-article" x-text="a.article"></span>
+                  <span class="amend-author" x-text="[a.author, a.group].filter(Boolean).join(' · ')"></span>
+                  <span class="status-pill" :class="a.status" x-text="statusLabel(a.status)"></span>
+                </div>
+                <div class="amend-summary" x-show="a.summary" x-text="a.summary"></div>
+                <template x-if="ui(d.id).view === 'unified'">
+                  <div>
+                    <div class="diff"><template x-for="(op, k) in diff(a)" :key="k"><span><template x-if="op.t === 'eq'"><span x-text="op.v"></span></template><template x-if="op.t === 'del'"><del x-text="op.v"></del></template><template x-if="op.t === 'add'"><ins x-text="op.v"></ins></template></span></template></div>
+                    <div class="diff-stats"><span class="p" x-text="'+' + diffStats(a).add"></span> / <span class="m" x-text="'−' + diffStats(a).del"></span> mots</div>
+                  </div>
+                </template>
+                <template x-if="ui(d.id).view === 'split'">
+                  <div class="diff-split">
+                    <div>
+                      <div class="diff-col-head">Avant</div>
+                      <div class="diff before"><template x-for="(op, k) in diff(a)" :key="k"><span><template x-if="op.t === 'eq'"><span x-text="op.v"></span></template><template x-if="op.t === 'del'"><del x-text="op.v"></del></template></span></template></div>
+                    </div>
+                    <div>
+                      <div class="diff-col-head">Après</div>
+                      <div class="diff after"><template x-for="(op, k) in diff(a)" :key="k"><span><template x-if="op.t === 'eq'"><span x-text="op.v"></span></template><template x-if="op.t === 'add'"><ins x-text="op.v"></ins></template></span></template></div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <div x-show="amend[d.id] && amend[d.id].length && !filteredAmendments(d.id).length" class="empty">Aucun amendement ne correspond aux filtres.</div>
+            <div x-show="amend[d.id] && !amend[d.id].length" class="muted" style="font-size:12px;padding:6px 0">
+              Aucun amendement disponible via la source. <a x-show="safeUrl(d.dossier_url)" :href="safeUrl(d.dossier_url)" target="_blank" rel="noopener noreferrer">Consulter le dossier officiel ↗</a>
+            </div>
+          </div>
+        </div>
+      </article>
+    </template>
+    <div class="empty" x-show="!loading && !filteredDossiers().length">Aucun texte ne correspond aux filtres.</div>
+  </section>
+
+  <!-- ===================== Activité ===================== -->
+  <section x-show="view === 'activity'">
+    <div class="filters">
+      <button class="chip" :class="{on: fKind === ''}" @click="fKind = ''">Tout</button>
+      <template x-for="k in kinds" :key="k.id">
+        <button class="chip" :class="{on: fKind === k.id}" @click="fKind = k.id" x-show="kindCount(k.id)">
+          <span x-text="k.label"></span><span class="n" x-text="kindCount(k.id)"></span>
+        </button>
+      </template>
+    </div>
+    <div class="card">
+      <template x-for="g in groupedEvents()" :key="g.day">
+        <div>
+          <div class="feed-day" x-text="g.day"></div>
+          <template x-for="e in g.items" :key="e.id">
+            <div class="feed-item">
+              <div class="feed-time" x-text="fmtClock(e.timestamp)"></div>
+              <span class="feed-kind" :class="e.kind" x-text="kindLabel(e.kind)"></span>
+              <div class="feed-body">
+                <div x-text="e.summary"></div>
+                <button class="feed-title" @click="openDossier(e.dossier_id)" x-text="e.dossier_title || e.dossier_id"></button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+      <div class="empty" x-show="!groupedEvents().length">Aucune activité ne correspond.</div>
+    </div>
+  </section>
+  </div>
+</main>
+<!-- ===================== SUIVIS ===================== -->
+<div class="panel-backdrop" x-show="panelOpen" @click="panelOpen = false" x-transition.opacity></div>
+<aside id="follow-panel" class="follow-panel" x-show="panelOpen" tabindex="-1" role="dialog" aria-modal="false" aria-labelledby="follow-panel-title" @keydown.escape.stop="panelOpen = false">
+  <div class="fp-head">
+    <h2 id="follow-panel-title">Suivis</h2>
+    <button class="btn" @click="panelOpen = false">Fermer</button>
+  </div>
+  <div class="fp-tabs" role="tablist">
+    <button class="chip" role="tab" :class="{on: panelTab === 'notifs'}" :aria-selected="panelTab === 'notifs'" @click="panelTab = 'notifs'">Notifications<span class="count" x-show="unread" x-text="unread"></span></button>
+    <button class="chip" role="tab" :class="{on: panelTab === 'suivis'}" :aria-selected="panelTab === 'suivis'" @click="panelTab = 'suivis'">Éléments suivis<span class="count" x-text="followList.length"></span></button>
+  </div>
+
+  <div x-show="panelTab === 'notifs'" class="fp-body">
+    <div class="fp-bar" x-show="notifs.length">
+      <span class="muted small" x-text="unread ? unread + ' non lue(s)' : 'Tout est lu'"></span>
+      <button class="link-btn" x-show="unread" @click="markRead()">Tout marquer comme lu</button>
+    </div>
+    <p class="fp-empty" x-show="!notifs.length">
+      Aucune notification pour l'instant. Suivez un texte, un amendement, un député, un groupe ou un dossier en direct avec le bouton <strong>Suivre</strong> : chaque changement détecté après une mise à jour des données apparaîtra ici.
+    </p>
+    <template x-for="n in notifs" :key="n.id">
+      <article class="notif" :class="{unread: !n.read}">
+        <button class="notif-main" @click="openFollow(n.kind, n.ref, n)">
+          <span class="notif-top"><span class="kind" x-text="KIND_LABELS[n.kind] || n.kind"></span><span class="muted small" x-text="notifTime(n.at)"></span></span>
+          <span class="notif-title" x-text="n.label"></span>
+          <ul class="changes">
+            <template x-for="(c, i) in n.changes" :key="i"><li><span class="muted" x-text="c.label + ' : '"></span><span x-text="changeText(c)"></span></li></template>
+          </ul>
+        </button>
+        <button class="link-btn small" x-show="!n.read" @click="markRead([n.id])">Marquer comme lu</button>
+      </article>
+    </template>
+  </div>
+
+  <div x-show="panelTab === 'suivis'" class="fp-body">
+    <p class="fp-empty" x-show="!followList.length">Vous ne suivez rien pour l'instant. Le bouton <strong>Suivre</strong> se trouve sur la fiche d'un texte ou d'un député, sur chaque amendement, sur chaque dossier en direct et en tête de la vue Groupes.</p>
+    <template x-for="f in followList" :key="f.kind + ':' + f.ref">
+      <article class="fitem">
+        <div class="notif-top">
+          <span class="kind" x-text="KIND_LABELS[f.kind] || f.kind"></span>
+          <span class="bell-count" x-show="f.unread" x-text="f.unread + ' nouv.'"></span>
+          <button class="link-btn small push" @click="toggleFollow(f.kind, f.ref)" :aria-label="'Ne plus suivre ' + f.label">Ne plus suivre</button>
+        </div>
+        <button class="notif-title link-like" @click="openFollow(f.kind, f.ref)" x-text="f.label"></button>
+        <dl class="ffields">
+          <template x-for="x in visibleFields(f)" :key="x.key"><div><dt x-text="x.label"></dt><dd x-text="fieldText(x.value)"></dd></div></template>
+        </dl>
+        <p class="muted small" x-text="'Suivi depuis le ' + new Date(f.created_at).toLocaleDateString('fr-FR') + ' · vérifié ' + notifTime(f.checked_at)"></p>
+        <a class="small" x-show="f.kind === 'amendement'" :href="amdtURL(f.ref)" target="_blank" rel="noopener noreferrer">Sur le site de l'AN ↗</a>
+      </article>
+    </template>
+  </div>
+  <p class="fp-foot muted small">Les données de la législature sont vérifiées après chaque import (toutes les 6 h), les dossiers en direct à chaque synchronisation (1 min). Les suivis sont partagés par toutes les personnes qui utilisent ce serveur.</p>
+</aside>
+
+<div class="toasts" aria-live="polite" aria-atomic="false" x-show="!panelOpen">
+  <template x-for="t in toasts" :key="t.id">
+    <div class="toast" :class="{error: t.error}">
+      <div class="toast-body" @click="t.notif && openFollow(t.notif.kind, t.notif.ref, t.notif); dismissToast(t.id)" :role="t.notif ? 'button' : null" :tabindex="t.notif ? 0 : null" @keydown.enter="t.notif && openFollow(t.notif.kind, t.notif.ref, t.notif); dismissToast(t.id)">
+        <span class="kind" x-show="t.kind" x-text="KIND_LABELS[t.kind] || ''"></span>
+        <strong x-text="t.title"></strong>
+        <template x-for="(c, i) in (t.changes || []).slice(0, 3)" :key="i"><span class="small"><span class="muted" x-text="c.label + ' : '"></span><span x-text="changeText(c)"></span></span></template>
+      </div>
+      <button class="toast-x" @click="dismissToast(t.id)" aria-label="Fermer la notification">×</button>
+    </div>
+  </template>
+</div>
+</div>
+
+<script>
+// ---------- Pure helpers (no DOM, no innerHTML: everything is rendered with x-text) ----------
+const norm = s => (s || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// Accent-insensitive highlight: returns [{t, m}] segments of the original string.
+function highlightParts(text, q){
+  text = text || '';
+  const nq = norm(q).trim();
+  if(!nq) return [{t: text, m: false}];
+  // Build a map from normalized index -> original index (NFD may expand chars).
+  let nt = '', map = [];
+  for(let i = 0; i < text.length; i++){
+    const n = norm(text[i]);
+    for(let k = 0; k < n.length; k++){ nt += n[k]; map.push(i); }
+  }
+  const out = []; let pos = 0, from = 0, idx;
+  while((idx = nt.indexOf(nq, from)) !== -1){
+    const s = map[idx], e = map[idx + nq.length - 1] + 1;
+    if(s > pos) out.push({t: text.slice(pos, s), m: false});
+    out.push({t: text.slice(s, e), m: true});
+    pos = e; from = idx + nq.length;
+  }
+  if(pos < text.length) out.push({t: text.slice(pos), m: false});
+  return out.length ? out : [{t: text, m: false}];
+}
+
+// Word-level diff (LCS on word/space/punctuation tokens).
+const TOKEN_RE = /\s+|[\p{L}\p{N}’'\-]+|[^\s\p{L}\p{N}]/gu;
+const MAX_TOKENS = 2000;
+function wordDiff(a, b){
+  const A = (a || '').match(TOKEN_RE) || [], B = (b || '').match(TOKEN_RE) || [];
+  if(A.length > MAX_TOKENS || B.length > MAX_TOKENS){
+    return [{t:'del', v: a || ''}, {t:'add', v: b || ''}];
+  }
+  // Trim common prefix/suffix to keep the DP small.
+  let pre = 0; while(pre < A.length && pre < B.length && A[pre] === B[pre]) pre++;
+  let suf = 0; while(suf < A.length - pre && suf < B.length - pre && A[A.length-1-suf] === B[B.length-1-suf]) suf++;
+  const a2 = A.slice(pre, A.length - suf), b2 = B.slice(pre, B.length - suf);
+  const n = a2.length, m = b2.length;
+  const dp = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+  for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--)
+    dp[i][j] = a2[i] === b2[j] ? dp[i+1][j+1] + 1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  const ops = [];
+  const push = (t, v) => { const last = ops[ops.length-1]; if(last && last.t === t) last.v += v; else ops.push({t, v}); };
+  A.slice(0, pre).forEach(v => push('eq', v));
+  let i = 0, j = 0;
+  while(i < n && j < m){
+    if(a2[i] === b2[j]){ push('eq', a2[i]); i++; j++; }
+    else if(dp[i+1][j] >= dp[i][j+1]){ push('del', a2[i++]); }
+    else { push('add', b2[j++]); }
+  }
+  while(i < n) push('del', a2[i++]);
+  while(j < m) push('add', b2[j++]);
+  A.slice(A.length - suf).forEach(v => push('eq', v));
+  // Absorb lone whitespace equalities between changes for readability.
+  const merged = [];
+  for(let k = 0; k < ops.length; k++){
+    const o = ops[k], prev = ops[k-1], next = ops[k+1];
+    if(o.t === 'eq' && /^\s+$/.test(o.v) && prev && next && prev.t !== 'eq' && next.t !== 'eq'){
+      merged.push({t:'del', v:o.v}, {t:'add', v:o.v});
+    } else merged.push({...o});
+  }
+  const out = [];
+  for(const o of merged){ const last = out[out.length-1]; if(last && last.t === o.t) last.v += o.v; else out.push(o); }
+  return out;
+}
+const diffCache = new Map();
+
+function storageGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function storageSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+
+function app(){
+  return Object.assign(legis(), follows(), lecture(), {
+    theme: storageGet('theme') || '',
+    view: 'dashboard',
+    views: [
+      {id:'dashboard', label:'Tableau de bord'},
+      {id:'dossiers', label:'Textes'},
+      {id:'activity', label:'Activité'},
+    ],
+    status: {}, dossiers: [], events: [],
+    loading: true, refreshing: false, sseState: 'connecting',
+    q: '', fStatus: 'all', fStage: '', sort: 'progress', fKind: '',
+    open: {}, amend: {}, amendLoading: {}, amendError: {}, amendUI: {},
+    flashId: null,
+    stages: [
+      {id:'depot', label:'Dépôt'},
+      {id:'commission', label:'Commission'},
+      {id:'seance_publique', label:'Séance publique'},
+      {id:'navette_senat', label:'Navette Sénat'},
+      {id:'cmp', label:'CMP'},
+      {id:'promulgue', label:'Promulgué'},
+    ],
+    statusFilters: [
+      {id:'all', label:'Tous'},
+      {id:'seance', label:'En séance'},
+      {id:'blocked', label:'Bloqués'},
+    ],
+    kinds: [
+      {id:'seance', label:'Séance'},
+      {id:'stage', label:'Étape'},
+      {id:'adopted', label:'Adopté'},
+      {id:'rejected', label:'Rejeté'},
+      {id:'blocked', label:'Blocage'},
+      {id:'amendment', label:'Amendement'},
+    ],
+    amendFilters: [
+      {id:'all', label:'Tous'},
+      {id:'discussing', label:'En discussion'},
+      {id:'remaining', label:'Restants'},
+      {id:'adopted', label:'Adoptés'},
+      {id:'rejected', label:'Rejetés'},
+    ],
+
+    init(){
+      this.applyTheme();
+      if(!location.hash.startsWith('#l/')) this.readHash();
+      window.addEventListener('hashchange', () => this.readHash());
+      this.legisInit();
+      this.followsInit();
+      this.loadAll().then(() => { this.loading = false; });
+      this.connectSSE();
+      setInterval(() => this.loadAll(), 60000);
+      setInterval(() => { this.status = {...this.status}; }, 15000); // refresh "il y a …" labels
+    },
+    connectSSE(){
+      if(!window.EventSource){ this.sseState = 'offline'; return; }
+      const es = new EventSource('/api/events');
+      es.addEventListener('connected', () => { this.sseState = 'open'; });
+      es.addEventListener('sync', () => this.onSync());
+      es.addEventListener('poll_error', () => this.loadStatus());
+      es.addEventListener('legis', () => this.onLegisImported());
+      es.addEventListener('follow', e => this.onFollowEvent(e.data));
+      es.onerror = () => { this.sseState = es.readyState === EventSource.CLOSED ? 'offline' : 'connecting'; };
+      es.onopen = () => { this.sseState = 'open'; this.loadNotifs(); };
+    },
+    async onSync(){
+      await this.loadAll();
+      // Refresh every open drawer so amendments stay in sync with the server.
+      await Promise.all(Object.keys(this.open).filter(id => this.open[id]).map(id => this.loadAmendments(id, true)));
+    },
+
+    // ---------- Theme & routing ----------
+    isDark(){ return this.theme ? this.theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches; },
+    applyTheme(){ if(this.theme) document.documentElement.setAttribute('data-theme', this.theme); else document.documentElement.removeAttribute('data-theme'); },
+    toggleTheme(){ this.theme = this.isDark() ? 'light' : 'dark'; storageSet('theme', this.theme); this.applyTheme(); this.$nextTick(() => Charts.rerenderAll()); },
+    readHash(){
+      const h = location.hash.replace('#','').replace(/^direct\//, '');
+      const map = {textes:'dossiers', activite:'activity', tableau:'dashboard'};
+      if(map[h]){ this.view = map[h]; this.section = 'live'; }
+    },
+    setView(v){
+      this.view = v;
+      this.section = 'live';
+      const rev = {dossiers:'textes', activity:'activite', dashboard:'tableau'};
+      history.replaceState(null, '', '#direct/' + rev[v]);
+      window.scrollTo({top: 0});
+    },
+    onKey(e){
+      if(e.key === '/' && !['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){
+        e.preventDefault(); this.$refs.q.focus();
+      } else if(e.key === 'Escape' && document.activeElement === this.$refs.q){
+        this.q = ''; this.$refs.q.blur();
+      }
+    },
+    viewCount(id){
+      if(id === 'dossiers') return this.q ? this.filteredDossiers().length : this.dossiers.length;
+      if(id === 'activity') return this.q ? this.filteredEvents().length : null;
+      return null;
+    },
+
+    // ---------- Data ----------
+    async getJSON(url, opts){
+      const r = await fetch(url, opts);
+      let body = null;
+      try{ body = await r.json(); }catch(e){}
+      if(!r.ok) throw new Error((body && body.error) || ('HTTP ' + r.status));
+      return body;
+    },
+    async loadAll(){ await Promise.all([this.loadStatus(), this.loadDossiers(), this.loadActivity()]); },
+    async loadStatus(){ try{ this.status = await this.getJSON('/api/status'); }catch(e){} },
+    async loadDossiers(){
+      try{ const j = await this.getJSON('/api/dossiers?sort=' + encodeURIComponent(this.sort)); this.dossiers = j.dossiers || []; }catch(e){}
+    },
+    async loadActivity(){
+      try{ const j = await this.getJSON('/api/activity?limit=300'); this.events = j.events || []; }catch(e){}
+    },
+    async refresh(){
+      this.refreshing = true;
+      try{ await this.getJSON('/api/refresh', {method:'POST'}); }catch(e){}
+      await this.onSync();
+      this.refreshing = false;
+    },
+    async loadAmendments(id, force){
+      if(this.amend[id] && !force) return;
+      this.amendLoading[id] = true; this.amendError[id] = '';
+      try{
+        const j = await this.getJSON('/api/dossiers/' + encodeURIComponent(id) + '/amendments');
+        this.amend[id] = j.amendments || [];
+      }catch(e){
+        this.amendError[id] = 'Impossible de charger les amendements : ' + e.message;
+        if(!this.amend[id]) this.amend[id] = [];
+      }
+      this.amendLoading[id] = false;
+    },
+    toggleOpen(id){
+      this.open[id] = !this.open[id];
+      if(this.open[id]) this.loadAmendments(id);
+    },
+    openDossier(id){
+      this.q = ''; this.fStatus = 'all'; this.fStage = '';
+      this.setView('dossiers');
+      this.open[id] = true; this.loadAmendments(id);
+      this.flashId = id;
+      this.$nextTick(() => {
+        const el = document.getElementById('dossier-' + id);
+        if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+        setTimeout(() => { this.flashId = null; }, 1300);
+      });
+    },
+    goFiltered({status, stage}){
+      this.fStatus = status || 'all'; this.fStage = stage || '';
+      this.setView('dossiers');
+    },
+
+    // ---------- Filtering ----------
+    matchDossier(d, nq){
+      if(!nq) return true;
+      return norm([d.title, d.short_title, d.uid, d.last_event, this.stageLabel(d.stage), ...(d.whats_advancing||[]), ...(d.whats_blocking||[])].join(' ')).includes(nq);
+    },
+    filteredDossiers(){
+      const nq = norm(this.q).trim();
+      return this.dossiers.filter(d =>
+        (this.fStatus !== 'seance' || d.active_in_seance) &&
+        (this.fStatus !== 'blocked' || (d.whats_blocking || []).length) &&
+        (!this.fStage || d.stage === this.fStage) &&
+        this.matchDossier(d, nq));
+    },
+    statusFilterCount(id){
+      if(id === 'seance') return this.dossiers.filter(d => d.active_in_seance).length;
+      if(id === 'blocked') return this.dossiers.filter(d => (d.whats_blocking||[]).length).length;
+      return this.dossiers.length;
+    },
+    seanceDossiers(){
+      const nq = norm(this.q).trim();
+      return this.dossiers.filter(d => d.active_in_seance && this.matchDossier(d, nq))
+        .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+    },
+    filteredEvents(){
+      const nq = norm(this.q).trim();
+      return this.events.filter(e => (!this.fKind || e.kind === this.fKind) &&
+        (!nq || norm([e.summary, e.dossier_title, e.dossier_id, this.kindLabel(e.kind)].join(' ')).includes(nq)));
+    },
+    kindCount(k){ return this.events.filter(e => e.kind === k).length; },
+    groupedEvents(){
+      const groups = [], idx = {};
+      for(const e of this.filteredEvents()){
+        const day = this.fmtDay(e.timestamp);
+        if(!(day in idx)){ idx[day] = groups.length; groups.push({day, items: []}); }
+        groups[idx[day]].items.push(e);
+      }
+      return groups;
+    },
+    ui(id){
+      if(!this.amendUI[id]) this.amendUI[id] = {status:'all', article:'all', q:'', view:'unified'};
+      return this.amendUI[id];
+    },
+    articleList(id){ return [...new Set((this.amend[id] || []).map(a => a.article).filter(Boolean))]; },
+    filteredAmendments(id){
+      const u = this.ui(id), nq = norm(u.q).trim();
+      return (this.amend[id] || []).filter(a =>
+        (u.status === 'all' || a.status === u.status) &&
+        (u.article === 'all' || a.article === u.article) &&
+        (!nq || norm([a.number, a.article, a.author, a.group, a.summary, a.before_text, a.after_text].join(' ')).includes(nq)));
+    },
+    highlight(text, q){ return highlightParts(text, q); },
+    diff(a){
+      const key = a.id + '\u0000' + a.before_text + '\u0000' + a.after_text;
+      if(!diffCache.has(key)){
+        if(diffCache.size > 500) diffCache.clear();
+        diffCache.set(key, wordDiff(a.before_text, a.after_text));
+      }
+      return diffCache.get(key);
+    },
+    diffStats(a){
+      let add = 0, del = 0;
+      for(const o of this.diff(a)){
+        const n = (o.v.match(/[\p{L}\p{N}]+/gu) || []).length;
+        if(o.t === 'add') add += n; else if(o.t === 'del') del += n;
+      }
+      return {add, del};
+    },
+
+    // ---------- Labels & formatting ----------
+    stageLabel(s){ return (this.stages.find(x => x.id === s) || {}).label || s || '—'; },
+    kindLabel(k){ return (this.kinds.find(x => x.id === k) || {}).label || k; },
+    statusLabel(s){ return {adopted:'Adopté', rejected:'Rejeté', discussing:'En discussion', remaining:'Restant'}[s] || s; },
+    stageCount(s){ return (this.status.stage_counts || {})[s] || 0; },
+    stagePct(s){ const t = this.status.total_dossiers || 0; return t ? this.stageCount(s) / t * 100 : 0; },
+    trackClass(stage, k){
+      const idx = this.stages.findIndex(s => s.id === stage);
+      return k < idx ? 'done' : (k === idx ? 'cur' : '');
+    },
+    amendPct(kind){
+      const s = this.status, t = (s.amendments_adopted||0) + (s.amendments_rejected||0) + (s.amendments_remaining||0);
+      return t ? (s['amendments_' + kind] || 0) / t * 100 : 0;
+    },
+    safeUrl(u){
+      try{ const x = new URL(u, location.origin); return (x.protocol === 'https:' || x.protocol === 'http:') ? x.href : ''; }catch(e){ return ''; }
+    },
+    badgeClass(){
+      if(this.sseState === 'offline') return 'offline';
+      return this.status.source === 'live' ? 'live' : 'cached';
+    },
+    badgeLabel(){
+      if(this.sseState === 'offline') return 'HORS LIGNE';
+      return this.status.source === 'live' ? 'LIVE' : (this.status.source === 'cached' ? 'DÉMO' : '…');
+    },
+    lastSyncLabel(){ return this.status.last_sync ? 'il y a ' + this.timeAgo(this.status.last_sync) : 'synchronisation…'; },
+    fmtInt(n){ return (n ?? 0).toLocaleString('fr-FR'); },
+    fmtPct(n){ return (n ?? 0).toLocaleString('fr-FR', {maximumFractionDigits: 1}) + ' %'; },
+    timeAgo(ts){
+      if(!ts) return '—';
+      const s = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000);
+      if(s < 60) return Math.floor(s) + ' s';
+      if(s < 3600) return Math.floor(s/60) + ' min';
+      if(s < 86400) return Math.floor(s/3600) + ' h';
+      return Math.floor(s/86400) + ' j';
+    },
+    fmtClock(ts){ return ts ? new Date(ts).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : '—'; },
+    fmtDay(ts){
+      if(!ts) return '—';
+      const d = new Date(ts), today = new Date();
+      const y = new Date(); y.setDate(today.getDate() - 1);
+      if(d.toDateString() === today.toDateString()) return "Aujourd'hui";
+      if(d.toDateString() === y.toDateString()) return 'Hier';
+      return d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+    },
+  });
+}
+</script>
+</body>
+</html>
