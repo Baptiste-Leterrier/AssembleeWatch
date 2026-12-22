@@ -178,9 +178,8 @@ func eventsFromAmendments(dossiers []DossierLegislatif, amendments []Amendment) 
 	return out
 }
 
-// parseDossiersHTML parses the 17e dossiers list page into domain objects.
-func parseDossiersHTML(page, baseURL string) []DossierLegislatif {
-	// Split on dossier block markers.
+// splitDossierBlocks cuts the dossiers list page into one block per dossier.
+func splitDossierBlocks(page string) []string {
 	marker := `<div class="an-bloc _style-dossier-legislatif`
 	idx := 0
 	var blocks []string
@@ -199,6 +198,12 @@ func parseDossiersHTML(page, baseURL string) []DossierLegislatif {
 		blocks = append(blocks, page[start:start+len(marker)+next])
 		idx = start + len(marker) + next
 	}
+	return blocks
+}
+
+// parseDossiersHTML parses the 17e dossiers list page into domain objects.
+func parseDossiersHTML(page, baseURL string) []DossierLegislatif {
+	blocks := splitDossierBlocks(page)
 	now := time.Now().UTC()
 	out := make([]DossierLegislatif, 0, len(blocks))
 	for _, b := range blocks {

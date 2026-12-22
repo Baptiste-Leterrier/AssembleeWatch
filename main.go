@@ -125,10 +125,14 @@ func main() {
 					next = 10 * time.Minute
 					log.Printf("open data: nouvel essai dans %s", next)
 				}
-				select {
-				case <-ctx.Done():
-					return
-				case <-time.After(next):
+				// Meanwhile, hourly: texts the archives do not have yet.
+				for deadline := time.Now().Add(next); time.Now().Before(deadline); {
+					importer.FillFromSite(ctx)
+					select {
+					case <-ctx.Done():
+						return
+					case <-time.After(min(time.Hour, time.Until(deadline))):
+					}
 				}
 			}
 		}()
