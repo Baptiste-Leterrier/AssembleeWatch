@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -80,7 +81,17 @@ func newLegisFixture(t *testing.T) (*Server, *httptest.Server) {
 		"json/acteur/PA20.json":    acteurJSON("PA20", "Bruno", "Lefèvre", "PO2"),
 		"json/acteur/PA30.json":    acteurJSON("PA30", "Chloé", "Durand", "PO3"),
 	})
+	docJSON := func(uid, dossier string) string {
+		return fmt.Sprintf(`{"document":{"uid":%q,"legislature":"17","dossierRef":%q}}`, uid, dossier)
+	}
 	writeZip(t, filepath.Join(dir, "dossiers.zip"), map[string]string{
+		"json/document/PIONANR5L17B3305.json":   docJSON("PIONANR5L17B3305", "DLR5L17N2"),
+		"json/document/RAPPANR5L17B3410.json":   docJSON("RAPPANR5L17B3410", "DLR5L17N2"),
+		"json/document/PIONANR5L17BTC3410.json": docJSON("PIONANR5L17BTC3410", "DLR5L17N2"),
+		"json/document/PRJLANR5L17B0033.json":   docJSON("PRJLANR5L17B0033", "DLR5L17N1"),
+		"json/document/PRJLANR5L17BTA0500.json": docJSON("PRJLANR5L17BTA0500", "DLR5L17N1"), // adopted text: other numbering
+		"json/document/PRJLSNR5S479B0600.json":  docJSON("PRJLSNR5S479B0600", "DLR5L17N1"),  // Senate
+		"json/document/PIONANR5L17BTC2806.json": `{"document":{"uid":"PIONANR5L17BTC2806","dossierRef":null}}`,
 		"json/dossierParlementaire/DLR5L17N1.json": `{"dossierParlementaire":{"uid":"DLR5L17N1","legislature":"17","titreDossier":{"titre":"Sécurité routière","titreChemin":"securite_routiere"},
 			"procedureParlementaire":{"libelle":"Projet de loi ordinaire"},
 			"actesLegislatifs":{"acteLegislatif":[{"codeActe":"AN1","actesLegislatifs":{"acteLegislatif":[
@@ -323,6 +334,43 @@ func TestLegisFiltersAndSearch(t *testing.T) {
 			t.Errorf("%s: status %d, want 400", bad, resp.StatusCode)
 		}
 		resp.Body.Close()
+	}
+}
+
+func TestLegisTexteNumero(t *testing.T) {
+	srv, ts := newLegisFixture(t)
+	for q, want := range map[string]string{
+		"3305": "DLR5L17N2", "n° 3305": "DLR5L17N2", "N°3305": "DLR5L17N2", "Proposition de loi, n° 3305": "DLR5L17N2",
+		"no 3410": "DLR5L17N2", "33": "DLR5L17N1", "0033": "DLR5L17N1", "2025-1": "DLR5L17N1",
+		"n° 330": "", "500": "", "600": "", "2806": "", "loi n° 2025-1": "",
+	} {
+		var tx struct {
+			Textes []map[string]any `json:"textes"`
+			Total  int              `json:"total"`
+		}
+		getJSON(t, ts.URL+"/api/legis/textes?q="+url.QueryEscape(q), &tx)
+		switch {
+		case want == "" && tx.Total != 0:
+			t.Errorf("q=%q: %+v, want nothing", q, tx.Textes)
+		case want != "" && (tx.Total != 1 || tx.Textes[0]["id"] != want):
+			t.Errorf("q=%q: %+v, want %s", q, tx.Textes, want)
+		case q == "no 3410" && tx.Textes[0]["numero"] != "3305":
+			t.Errorf("numero = %v, want the bill's", tx.Textes[0]["numero"])
+		}
+	}
+	// A database from before the numbers: od_textes is dropped at startup and
+	// must be refilled although the archives are unchanged.
+	if _, err := srv.store.db.Exec(`ALTER TABLE od_textes DROP COLUMN numeros`); err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.store.migrateLegis(); err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.importer.Run(context.Background(), false); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := srv.store.LegisCounts(); c["textes"] != 7 {
+		t.Errorf("after migration: %v", c)
 	}
 }
 

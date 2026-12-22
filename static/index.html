@@ -278,6 +278,7 @@ mark{background:color-mix(in srgb,var(--warn) 35%,transparent);color:inherit;bor
 .spacer{flex:1}
 .small{font-size:12px}
 .nowrap{white-space:nowrap}
+.source-note{margin:32px 0 8px;font-size:11px;line-height:1.6;color:var(--muted);text-align:center}
 .import-badge{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
 .tab-group{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;align-self:center;padding:0 4px 0 8px;white-space:nowrap}
 .tab-sep{width:1px;background:var(--border);margin:8px 6px;flex-shrink:0}
@@ -678,7 +679,7 @@ span:has(> del) + span > ins{margin-left:.3em}
       <p class="lede">Tous les dossiers législatifs de la 17e législature, leurs votes à l'Assemblée et au Sénat, et les amendements qu'ils ont suscités. La période de la barre de filtres s'applique ; les autres filtres concernent les amendements.</p>
     </div>
     <div class="filters">
-      <input type="search" class="sel grow" x-model.debounce.300ms="txtQ" @input.debounce.300ms="txtPage = 0; loadTextes()" placeholder="Rechercher un titre (sans accents ok)…" aria-label="Rechercher un texte">
+      <input type="search" class="sel grow" x-model.debounce.300ms="txtQ" @input.debounce.300ms="txtPage = 0; loadTextes()" placeholder="Rechercher un titre ou un numéro (ex. : n° 3305)…" aria-label="Rechercher un texte">
       <button class="chip" :class="{on: !txtStatut}" @click="txtStatut = ''; txtPage = 0; loadTextes()">Tous</button>
       <template x-for="st in TEXTE_STATUTS" :key="st.id">
         <button class="chip" :class="{on: txtStatut === st.id}" @click="txtStatut = st.id; txtPage = 0; loadTextes()" x-text="st.label"></button>
@@ -697,7 +698,7 @@ span:has(> del) + span > ins{margin-left:.3em}
       <div class="card detail" id="txt-detail">
         <div class="detail-head">
           <div>
-            <p class="eyebrow" x-text="txtD.texte.procedure + ' · ' + texteStatutLabel(txtD.texte.statut)"></p>
+            <p class="eyebrow" x-text="txtD.texte.procedure + (txtD.texte.numero ? ' n° ' + txtD.texte.numero : '') + ' · ' + texteStatutLabel(txtD.texte.statut)"></p>
             <p class="muted small" x-show="texteStatutHint(txtD.texte)" x-text="texteStatutHint(txtD.texte)"></p>
             <h2 class="detail-title" x-text="txtD.texte.titre"></h2>
             <p class="muted small">
@@ -761,7 +762,7 @@ span:has(> del) + span > ins{margin-left:.3em}
             <tbody>
               <template x-for="t in txts.textes" :key="t.id">
                 <tr class="clickable" @click="openTexte(t.id)" tabindex="0" @keydown.enter="openTexte(t.id)">
-                  <td><div class="t-title" x-text="t.titre"></div><div class="muted small" x-text="t.procedure + (t.legislature && t.legislature !== '17' ? ' · ouvert sous la ' + t.legislature + 'e législature' : '')"></div></td>
+                  <td><div class="t-title" x-text="t.titre"></div><div class="muted small" x-text="t.procedure + (t.numero ? ' · n° ' + t.numero : '') + (t.source === 'site' ? ' · repris du site de l’AN' : '') + (t.legislature && t.legislature !== '17' ? ' · ouvert sous la ' + t.legislature + 'e législature' : '')"></div></td>
                   <td><span class="sbadge" :class="t.statut" x-text="texteStatutLabel(t.statut)" :title="texteStatutHint(t)"></span><span class="idle" x-show="['interrompu','non_examine','en_sommeil'].includes(t.statut)" x-text="'dernier acte le ' + fmtDate(t.date_maj)"></span></td>
                   <td class="nowrap" x-text="fmtDate(t.date_depot)"></td>
                   <td class="nowrap" x-text="t.date_vote_an ? fmtDate(t.date_vote_an) : '—'"></td>
@@ -1531,6 +1532,7 @@ span:has(> del) + span > ins{margin-left:.3em}
       </article>
     </template>
     <div class="empty" x-show="!loading && !filteredDossiers().length">Aucun texte ne correspond aux filtres.</div>
+    <p x-show="q.trim() && legisReady()"><button class="btn" @click="searchAllTextes(q)" x-text="'Chercher « ' + q.trim() + ' » dans tous les textes de la législature →'"></button></p>
   </section>
 
   <!-- ===================== Activité ===================== -->
@@ -1563,6 +1565,9 @@ span:has(> del) + span > ins{margin-left:.3em}
     </div>
   </section>
   </div>
+  <template x-if="sourceNote()">
+    <footer class="source-note"><span x-text="sourceNote().verdict"></span> <span x-text="sourceNote().files"></span><br><span x-text="sourceNote().extra"></span></footer>
+  </template>
 </main>
 <!-- ===================== SUIVIS ===================== -->
 <div class="panel-backdrop" x-show="panelOpen" @click="panelOpen = false" x-transition.opacity></div>

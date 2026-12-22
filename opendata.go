@@ -54,6 +54,7 @@ type Importer struct {
 	Store   *Store
 	Client  *http.Client
 	BaseURL string
+	SiteURL string // public website, see FillFromSite
 	Dir     string // cache directory for the archives
 	// Offline reuses cached archives without any network request.
 	Offline bool
@@ -86,6 +87,7 @@ func NewImporter(store *Store, dir string) *Importer {
 		// are caught per attempt by the download watchdog.
 		Client:  &http.Client{Transport: openDataTransport()},
 		BaseURL: openDataBase,
+		SiteURL: siteBase,
 		Dir:     dir,
 	}
 }
@@ -155,7 +157,10 @@ func (im *Importer) Run(ctx context.Context, force bool) (err error) {
 		paths[f.Key] = p
 		changed = changed || ch
 	}
-	if counts, err := im.Store.LegisCounts(); err == nil && counts["amdts"] == 0 {
+	// A schema change drops the outdated table only: any empty one must be
+	// refilled, even when the archives have not changed.
+	archive, _ := im.Store.archiveTextes() // website texts do not count
+	if counts, err := im.Store.LegisCounts(); err == nil && (counts["amdts"] == 0 || len(archive) == 0 || counts["acteurs"] == 0) {
 		changed = true
 	}
 	if !changed {
@@ -293,6 +298,7 @@ func (im *Importer) downloadOnce(ctx context.Context, key, path string) (local s
 	flags := os.O_WRONLY | os.O_CREATE
 	switch resp.StatusCode {
 	case http.StatusNotModified:
+		im.markChecked(key)
 		return local, false, false, false, nil
 	case http.StatusPartialContent:
 		start, total, ok := parseContentRange(resp.Header.Get("Content-Range"))
@@ -364,11 +370,17 @@ func (im *Importer) downloadOnce(ctx context.Context, key, path string) (local s
 	}
 	im.Store.SetMeta(sizeKey, "")
 	im.Store.SetMeta(shaKey, sum)
+	im.markChecked(key)
 	changed = sum != prev || haveLocal != nil
 	if !changed {
 		log.Printf("open data %s: contenu identique, pas de réimport", key)
 	}
 	return local, changed, false, progressed, nil
+}
+
+// markChecked records that the server answered about an archive (new or not).
+func (im *Importer) markChecked(key string) {
+	im.Store.SetMeta("od_checked_"+key, time.Now().UTC().Format(time.RFC3339))
 }
 
 // parseContentRange reads "bytes <start>-<end>/<total>".
@@ -682,9 +694,11 @@ type odTexte struct {
 	DateVoteAN, DatePromulgation             string
 	LoiNumero, LoiURL                        string
 	Legislature                              string
-	Type                                     string // PPL | PJL | autre
-	Auteur                                   string // first initiator (PA…)
-	CommissionFond                           string // AN committee in charge
+	Type                                     string   // PPL | PJL | autre
+	Auteur                                   string   // first initiator (PA…)
+	CommissionFond                           string   // AN committee in charge
+	Numero                                   string   // AN number of the bill as tabled
+	Numeros                                  []string // every AN document number of the dossier
 	Votes                                    []odVote
 	Motions                                  []odMotion
 }
@@ -759,8 +773,57 @@ func etapeFromCode(code string) string {
 	}
 }
 
+// reDocNum extracts the number of an AN document of the 17e (bill, report,
+// committee text) from its uid. Adopted texts (BTA) have their own numbering
+// ("T.A. n° 12") and Senate documents another one: both are left out.
+var reDocNum = regexp.MustCompile(`^([A-Z]+)ANR5L17B(TC)?0*(\d+)$`)
+
+type docNums struct {
+	bill int // number of the bill or resolution as tabled, 0 when unknown
+	all  map[int]bool
+}
+
+// dossierNums indexes the document numbers by dossier: they are published in
+// json/document/, not in the dossiers themselves.
+func dossierNums(ctx context.Context, path string) (map[string]*docNums, error) {
+	out := map[string]*docNums{}
+	_, err := eachZipJSON(ctx, path, "json/document/", func(_ string, data []byte) error {
+		var doc struct {
+			Document struct {
+				UID        string          `json:"uid"`
+				DossierRef json.RawMessage `json:"dossierRef"`
+			} `json:"document"`
+		}
+		if err := json.Unmarshal(data, &doc); err != nil {
+			return err
+		}
+		ref := rawStr(doc.Document.DossierRef)
+		m := reDocNum.FindStringSubmatch(doc.Document.UID)
+		if ref == "" || m == nil {
+			return nil
+		}
+		n, _ := strconv.Atoi(m[3])
+		d := out[ref]
+		if d == nil {
+			d = &docNums{all: map[int]bool{}}
+			out[ref] = d
+		}
+		d.all[n] = true
+		bill := m[2] == "" && (m[1] == "PION" || m[1] == "PRJL" || m[1] == "PNRE")
+		if bill && (d.bill == 0 || n < d.bill) {
+			d.bill = n
+		}
+		return nil
+	})
+	return out, err
+}
+
 func importDossiers(ctx context.Context, path string, w *legisWriter) error {
-	_, err := eachZipJSON(ctx, path, "json/dossierParlementaire/", func(_ string, data []byte) error {
+	nums, err := dossierNums(ctx, path)
+	if err != nil {
+		return err
+	}
+	_, err = eachZipJSON(ctx, path, "json/dossierParlementaire/", func(_ string, data []byte) error {
 		var doc struct {
 			D struct {
 				UID         string `json:"uid"`
@@ -802,6 +865,19 @@ func importDossiers(ctx context.Context, path string, w *legisWriter) error {
 					t.Auteur = rawStr(a.Ref)
 					break
 				}
+			}
+		}
+		if dn := nums[d.UID]; dn != nil {
+			if dn.bill > 0 {
+				t.Numero = strconv.Itoa(dn.bill)
+			}
+			list := make([]int, 0, len(dn.all))
+			for n := range dn.all {
+				list = append(list, n)
+			}
+			sort.Ints(list)
+			for _, n := range list {
+				t.Numeros = append(t.Numeros, strconv.Itoa(n))
 			}
 		}
 		if c := rawStr(d.Titre.Chemin); c != "" {

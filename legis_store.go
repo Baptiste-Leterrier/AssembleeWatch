@@ -58,7 +58,10 @@ CREATE TABLE IF NOT EXISTS od_textes (
   legislature TEXT,
   type_texte TEXT,                 -- PPL (proposition de loi) | PJL (projet de loi) | autre
   auteur_id INTEGER,               -- first initiator (deputy) of a PPL, 0 otherwise
-  commission_fond TEXT             -- AN committee in charge (organe id): topic proxy
+  commission_fond TEXT,            -- AN committee in charge (organe id): topic proxy
+  numero TEXT,                     -- AN number of the bill as tabled ("3305"), '' when unknown
+  numeros TEXT,                    -- every AN document number of the dossier: ' 3305 3410 '
+  source TEXT                      -- '' = open data archives | site = website, see sitefill.go
 );
 CREATE TABLE IF NOT EXISTS od_votes (
   texte_id TEXT,
@@ -191,7 +194,7 @@ func (s *Store) migrateLegis() error {
 	// Columns added later (open data is re-importable): a table missing one
 	// is dropped and recreated empty, which triggers a full re-import.
 	for _, c := range []struct{ table, col string }{
-		{"od_textes", "legislature"}, {"od_textes", "commission_fond"},
+		{"od_textes", "legislature"}, {"od_textes", "commission_fond"}, {"od_textes", "numeros"}, {"od_textes", "source"},
 		{"od_amdts", "credits_solde"}, {"od_acteurs", "actif"}, {"od_scrutins", "requis"}, {"od_amdts", "tri"},
 	} {
 		var cols, has int
@@ -241,7 +244,12 @@ func (s *Store) beginLegisImport() (*legisWriter, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, t := range []string{"od_organes", "od_groupes", "od_acteurs", "od_mandats", "od_textes", "od_votes", "od_amdts", "od_cosign", "od_scrutins", "od_scrutin_votes", "od_motions"} {
+	// Texts taken from the website are kept until the archives hold them.
+	if _, err := tx.Exec(`DELETE FROM od_textes WHERE source <> 'site'`); err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+	for _, t := range []string{"od_organes", "od_groupes", "od_acteurs", "od_mandats", "od_votes", "od_amdts", "od_cosign", "od_scrutins", "od_scrutin_votes", "od_motions"} {
 		if _, err := tx.Exec("DELETE FROM " + t); err != nil {
 			tx.Rollback()
 			return nil, err
@@ -262,7 +270,7 @@ func (s *Store) beginLegisImport() (*legisWriter, error) {
 	}
 	w.insOrg = prep(`INSERT OR REPLACE INTO od_organes VALUES (?,?,?,?,?,?,?)`)
 	w.insAct = prep(`INSERT OR REPLACE INTO od_acteurs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-	w.insTxt = prep(`INSERT OR REPLACE INTO od_textes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+	w.insTxt = prep(`INSERT OR REPLACE INTO od_textes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
 	w.insMandat = prep(`INSERT INTO od_mandats VALUES (?,?,?)`)
 	w.insScrutin = prep(`INSERT OR REPLACE INTO od_scrutins VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
 	w.insMotion = prep(`INSERT OR REPLACE INTO od_motions VALUES (?,?,?,?,?,?,?)`)
@@ -283,6 +291,12 @@ func (w *legisWriter) rollback() { w.tx.Rollback() }
 
 func (w *legisWriter) commit() error {
 	if err := w.linkOrphanMotions(); err != nil {
+		return err
+	}
+	// A website text the archives have clearly gone past will never be in them
+	// (dossier merged or withdrawn); if still listed, the next fill restores it.
+	if _, err := w.tx.Exec(`DELETE FROM od_textes WHERE source = 'site'
+		AND date_depot < (SELECT date(MAX(date_depot), '-7 days') FROM od_textes WHERE source = '')`); err != nil {
 		return err
 	}
 	// One row per group acronym, taking the name and colour of the most
@@ -323,9 +337,18 @@ func (w *legisWriter) acteur(a odActeur) error {
 	return nil
 }
 
+// row lists the values of an od_textes row, in column order.
+func (t odTexte) row(source string) []any {
+	numeros := ""
+	if len(t.Numeros) > 0 {
+		numeros = " " + strings.Join(t.Numeros, " ") + " "
+	}
+	return []any{t.ID, t.Titre, t.URL, t.Procedure, t.Statut, t.Etape, t.DateDepot, t.DateMaj, t.DernierActe, t.DateVoteAN, t.DatePromulgation, t.LoiNumero, t.LoiURL,
+		NormalizeSearch(t.Titre + " " + t.ID + " " + t.LoiNumero), t.Legislature, t.Type, acteurNum(t.Auteur), t.CommissionFond, t.Numero, numeros, source}
+}
+
 func (w *legisWriter) texte(t odTexte) error {
-	if _, err := w.insTxt.Exec(t.ID, t.Titre, t.URL, t.Procedure, t.Statut, t.Etape, t.DateDepot, t.DateMaj, t.DernierActe, t.DateVoteAN, t.DatePromulgation, t.LoiNumero, t.LoiURL,
-		NormalizeSearch(t.Titre+" "+t.ID+" "+t.LoiNumero), t.Legislature, t.Type, acteurNum(t.Auteur), t.CommissionFond); err != nil {
+	if _, err := w.insTxt.Exec(t.row("")...); err != nil {
 		return err
 	}
 	for _, m := range t.Motions {

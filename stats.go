@@ -293,6 +293,7 @@ func (s *Server) handleLegisStatus(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"counts": counts, "date_min": minD.String, "date_max": maxD.String}
 	if s.importer != nil {
 		out["import"] = s.importer.Status()
+		out["sources"] = s.store.SourceStatus()
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -848,6 +849,18 @@ func (s *Server) handleLegisTemps(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// reTexteNum recognises a document number in a (normalized) search: "3305",
+// "n° 3305", "Proposition de loi, n° 3305". "loi n° 2025-12" is a law number,
+// searched as text.
+var reTexteNum = regexp.MustCompile(`^0*(\d{1,5})$|(?:^|[\s,(])n\s?[°ºo]\.?\s*0*(\d{1,5})(?:$|[\s,;.)])`)
+
+func texteNumQuery(norm string) string {
+	if m := reTexteNum.FindStringSubmatch(norm); m != nil {
+		return m[1] + m[2]
+	}
+	return ""
+}
+
 // GET /api/legis/textes — every text of the legislature.
 func (s *Server) handleLegisTextes(w http.ResponseWriter, r *http.Request) {
 	if !s.legisReady(w) {
@@ -855,8 +868,14 @@ func (s *Server) handleLegisTextes(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	where, args := []string{"1=1"}, []any{}
+	num := ""
 	if v := strings.TrimSpace(q.Get("q")); v != "" {
-		where, args = append(where, "t.search LIKE ?"), append(args, "%"+NormalizeSearch(v)+"%")
+		norm := NormalizeSearch(v)
+		if num = texteNumQuery(norm); num != "" {
+			where, args = append(where, "(t.numeros LIKE ? OR t.search LIKE ?)"), append(args, "% "+num+" %", "%"+norm+"%")
+		} else {
+			where, args = append(where, "t.search LIKE ?"), append(args, "%"+norm+"%")
+		}
 	}
 	if l := splitList(q.Get("statut")); len(l) > 0 {
 		where = append(where, "t.statut IN ("+strings.TrimSuffix(strings.Repeat("?,", len(l)), ",")+")")
@@ -887,6 +906,9 @@ func (s *Server) handleLegisTextes(w http.ResponseWriter, r *http.Request) {
 	if order == "" {
 		order = sorts["recent"]
 	}
+	if num != "" { // digits only: the text bearing that number comes first
+		order = "(t.numeros LIKE '% " + num + " %') DESC, " + order
+	}
 	limit, offset := 50, 0
 	if v, err := strconv.Atoi(q.Get("limit")); err == nil && v > 0 {
 		limit = min(v, 500)
@@ -901,7 +923,7 @@ func (s *Server) handleLegisTextes(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	rows, err := s.store.db.Query(`SELECT t.id, t.titre, t.url, t.procedure, t.statut, t.etape, t.date_depot, t.date_maj, t.dernier_acte, t.date_vote_an, t.date_promulgation, t.loi_numero, t.loi_url, COALESCE(t.legislature,''),
+	rows, err := s.store.db.Query(`SELECT t.id, t.titre, t.url, t.procedure, t.statut, t.etape, t.date_depot, t.date_maj, t.dernier_acte, t.date_vote_an, t.date_promulgation, t.loi_numero, t.loi_url, COALESCE(t.legislature,''), COALESCE(t.numero,''), COALESCE(t.source,''),
 		COALESCE(am.n,0), COALESCE(am.adoptes,0), COALESCE(am.groupes,0), (SELECT COUNT(*) FROM od_votes v WHERE v.texte_id=t.id)`+from+` ORDER BY `+order+`, t.id LIMIT ? OFFSET ?`, append(args, limit, offset)...)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
@@ -912,13 +934,14 @@ func (s *Server) handleLegisTextes(w http.ResponseWriter, r *http.Request) {
 		ID, Titre, URL, Procedure, Statut, Etape string
 		DateDepot, DateMaj, DernierActe          string
 		DateVoteAN, DatePromulgation             string
-		LoiNumero, LoiURL, Legislature           string
+		LoiNumero, LoiURL, Legislature, Numero   string
+		Source                                   string
 		N, Adoptes, Groupes, Votes               int
 	}
 	out := []map[string]any{}
 	for rows.Next() {
 		var t row
-		if err := rows.Scan(&t.ID, &t.Titre, &t.URL, &t.Procedure, &t.Statut, &t.Etape, &t.DateDepot, &t.DateMaj, &t.DernierActe, &t.DateVoteAN, &t.DatePromulgation, &t.LoiNumero, &t.LoiURL, &t.Legislature, &t.N, &t.Adoptes, &t.Groupes, &t.Votes); err != nil {
+		if err := rows.Scan(&t.ID, &t.Titre, &t.URL, &t.Procedure, &t.Statut, &t.Etape, &t.DateDepot, &t.DateMaj, &t.DernierActe, &t.DateVoteAN, &t.DatePromulgation, &t.LoiNumero, &t.LoiURL, &t.Legislature, &t.Numero, &t.Source, &t.N, &t.Adoptes, &t.Groupes, &t.Votes); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
@@ -926,7 +949,7 @@ func (s *Server) handleLegisTextes(w http.ResponseWriter, r *http.Request) {
 			"id": t.ID, "titre": t.Titre, "url": t.URL, "procedure": t.Procedure, "statut": t.Statut, "etape": t.Etape,
 			"date_depot": t.DateDepot, "date_maj": t.DateMaj, "dernier_acte": t.DernierActe, "date_vote_an": t.DateVoteAN,
 			"date_promulgation": t.DatePromulgation, "loi_numero": t.LoiNumero, "loi_url": t.LoiURL,
-			"amendements": t.N, "adoptes": t.Adoptes, "groupes": t.Groupes, "votes": t.Votes, "legislature": t.Legislature,
+			"amendements": t.N, "adoptes": t.Adoptes, "groupes": t.Groupes, "votes": t.Votes, "legislature": t.Legislature, "numero": t.Numero, "source": t.Source,
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"textes": out, "total": total})
@@ -939,10 +962,10 @@ func (s *Server) handleLegisTexte(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.PathValue("id")
 	var t struct {
-		ID, Titre, URL, Procedure, Statut, Etape, DateDepot, DateMaj, DernierActe, DatePromulgation, LoiNumero, LoiURL string
+		ID, Titre, URL, Procedure, Statut, Etape, DateDepot, DateMaj, DernierActe, DatePromulgation, LoiNumero, LoiURL, Numero string
 	}
-	err := s.store.db.QueryRow(`SELECT id, titre, url, procedure, statut, etape, date_depot, date_maj, dernier_acte, date_promulgation, loi_numero, loi_url FROM od_textes WHERE id=?`, id).
-		Scan(&t.ID, &t.Titre, &t.URL, &t.Procedure, &t.Statut, &t.Etape, &t.DateDepot, &t.DateMaj, &t.DernierActe, &t.DatePromulgation, &t.LoiNumero, &t.LoiURL)
+	err := s.store.db.QueryRow(`SELECT id, titre, url, procedure, statut, etape, date_depot, date_maj, dernier_acte, date_promulgation, loi_numero, loi_url, COALESCE(numero,'') FROM od_textes WHERE id=?`, id).
+		Scan(&t.ID, &t.Titre, &t.URL, &t.Procedure, &t.Statut, &t.Etape, &t.DateDepot, &t.DateMaj, &t.DernierActe, &t.DatePromulgation, &t.LoiNumero, &t.LoiURL, &t.Numero)
 	if err == sql.ErrNoRows {
 		writeError(w, http.StatusNotFound, "texte inconnu")
 		return
@@ -982,7 +1005,7 @@ func (s *Server) handleLegisTexte(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"texte": map[string]any{"id": t.ID, "titre": t.Titre, "url": t.URL, "procedure": t.Procedure, "statut": t.Statut, "etape": t.Etape,
-			"date_depot": t.DateDepot, "date_maj": t.DateMaj, "dernier_acte": t.DernierActe, "date_promulgation": t.DatePromulgation, "loi_numero": t.LoiNumero, "loi_url": t.LoiURL},
+			"date_depot": t.DateDepot, "date_maj": t.DateMaj, "dernier_acte": t.DernierActe, "date_promulgation": t.DatePromulgation, "loi_numero": t.LoiNumero, "loi_url": t.LoiURL, "numero": t.Numero},
 		"votes": votes, "metrics": m, "par_groupe": byGroup, "articles": articles,
 	})
 }

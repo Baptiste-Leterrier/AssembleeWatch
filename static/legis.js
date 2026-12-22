@@ -122,6 +122,7 @@
         this.loadIVP();
         this.loadLegis();
         setInterval(() => { if (this.lstatus.import && this.lstatus.import.running) this.loadLegisStatus(); }, 3000);
+        setInterval(() => this.loadLegisStatus(), 600000);
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
         mq.addEventListener && mq.addEventListener('change', () => this.$nextTick(() => Charts.rerenderAll()));
       },
@@ -250,6 +251,11 @@
         history.replaceState(null, '', this.hashFor(view));
         window.scrollTo({ top: 0 });
         this.loadLegis();
+      },
+      // From the live view, which only holds the latest dossiers.
+      searchAllTextes(q) {
+        this.txtQ = (q || '').trim(); this.txtStatut = ''; this.txtProc = ''; this.txtVotes = false; this.txtPage = 0;
+        this.goLegis('textes', { period: 'all', from: '', to: '' });
       },
       drillGroupe(id) { this.F.groupe = [id]; this.goLegis('deputes'); },
       drillTexte(id, titre) { this.goLegis('amendements', { texte: id, texteTitre: titre || id }); },
@@ -664,6 +670,31 @@
         const im = this.lstatus.import || {};
         if (!im.running) return '';
         return (im.phase || 'Import') + (im.total ? ` — ${this.fmtN(im.done)} / ${this.fmtN(im.total)}` : '');
+      },
+      // Discreet footer: tells a frozen source from a failing sync.
+      sourceNote() {
+        const s = this.lstatus.sources, f = s && s.fichiers;
+        if (!f || !f.dossiers || !f.dossiers.date) return null;
+        const at = d => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const days = d => Math.floor((Date.now() - new Date(d)) / 864e5);
+        const names = { dossiers: 'dossiers', amendements: 'amendements', scrutins: 'votes', amo: 'députés' };
+        const keys = Object.keys(names).filter(k => f[k] && f[k].date);
+        const files = 'Fichiers publiés par l’Assemblée : ' + keys.map(k => names[k] + ' ' + at(f[k].date)).join(' · ');
+        // Checked every 6 h: beyond 13 h, two checks in a row have failed.
+        const late = keys.filter(k => !f[k].verifie || Date.now() - new Date(f[k].verifie) > 13 * 36e5);
+        const old = keys.filter(k => days(f[k].date) >= 3);
+        const list = ks => ks.map(k => names[k]).join(', ');
+        let verdict = 'Synchronisation à jour.';
+        if (late.length) verdict = 'Problème côté application : vérification impossible (' + list(late) + ').';
+        else if (old.length) verdict = 'Côté Assemblée : pas de mise à jour depuis ' + Math.max(...old.map(k => days(f[k].date))) + ' jours (' + list(old) + ').';
+        const checks = keys.map(k => f[k].verifie).filter(Boolean).sort();
+        const site = s.site || {};
+        const extra = [
+          checks.length ? 'Vérifiés le ' + at(checks[0]) : '',
+          site.textes ? this.fmtN(site.textes) + ' texte(s) récents repris du site, sans leurs amendements' : '',
+          site.erreur ? 'lecture du site en échec : ' + site.erreur : '',
+        ].filter(Boolean).join(' · ');
+        return { verdict, files, extra };
       },
       async triggerImport() {
         try { await this.getJSON('/api/legis/import', { method: 'POST' }); } catch (e) { this.lerror = e.message; }
